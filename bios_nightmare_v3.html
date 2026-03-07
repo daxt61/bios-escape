@@ -19,6 +19,11 @@ body{background:#000;display:flex;align-items:center;justify-content:center;heig
 @keyframes shake{0%{transform:translate(0,0);}25%{transform:translate(2px,1px);}50%{transform:translate(-1px,-2px);}75%{transform:translate(-2px,1px);}100%{transform:translate(1px,-1px);}}
 .heavy-shake{animation:shake 0.05s infinite;filter:contrast(2) brightness(1.5) hue-rotate(45deg);}
 
+.blood-vision{animation:blood 2s infinite alternate;}
+@keyframes blood{from{box-shadow:inset 0 0 50px rgba(255,0,0,0);}to{box-shadow:inset 0 0 200px rgba(255,0,0,0.4);}}
+
+.inverted{filter:invert(1) hue-rotate(180deg)!important;}
+
 /* ── INTRO ── */
 #intro-layer{position:absolute;inset:0;background:#000;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;}
 .ch-card{text-align:center;}.ch-arr{color:#222;font-size:13px;letter-spacing:3px;margin-bottom:3px;}
@@ -265,8 +270,16 @@ function startHum(){
   humNodes={o,g};
 }
 
+function isGlobalPaused(){
+  return phase==='modal' || $('npc-dlg').classList.contains('show') || phase==='intro' || phase==='booting';
+}
+
 function startHeartbeat(){
   if(heartbeatIv) clearTimeout(heartbeatIv);
+  if(isGlobalPaused()){
+    heartbeatIv = setTimeout(startHeartbeat, 1000);
+    return;
+  }
   let dist=99;
   if(phase==='bios'||phase==='explore'){
     const onST=E.tab===P.tab;
@@ -275,7 +288,7 @@ function startHeartbeat(){
   let bpm = 60 + (hiddenCorruption*0.5) + (dist<5?(5-dist)*25:0);
   bpm = Math.min(180, bpm);
   const a=ac();
-  if(a && (phase==='bios'||phase==='explore'||phase==='modal')){
+  if(a && (phase==='bios'||phase==='explore')){
     beep(60, 0.1, 0.15, 'sine');
     setTimeout(()=>beep(50, 0.15, 0.12, 'sine'), 150);
   }
@@ -358,7 +371,35 @@ const SPR={
   ░ ║─────║ ░
   ░ ╚═════╝ ░
   ░░░░░░░░░░░
-   WRAITH-Ψ`
+   WRAITH-Ψ`,
+  segfault:`
+  ⚠ ERROR ⚠
+  [ SIGNAL ]
+  [ LOST   ]
+  [ 0x000  ]
+  SEGFAULT`,
+  raster:`
+  /\\___/\\
+  | o o |
+  \\  ^  /
+   --m--
+  RASTER-GPU`,
+  proxy:`
+  [PRO-XY]
+     ||
+  <--++-->
+     ||
+  [LAN-GW]`,
+  overflow:`
+  101010101
+  010101010
+  111111111
+  OVERFLOW`,
+  kernel:`
+  ╔═══════╗
+  ║ KERNEL║
+  ║ GHOST ║
+  ╚═══════╝`
 };
 
 // ═══ NPC DATA ═══
@@ -456,6 +497,68 @@ const NPCS={
       "JE SUIS LE FIRMWARE. JE SUIS LE BIOS.",
       "TU N'ES QU'UN PROCESSUS PARMI D'AUTRES.",
     ]
+  },
+  segfault:{
+    name:'SEGFAULT — Fragment de mémoire instable',
+    spr:SPR.segfault, color:'#cc88ff', boxBorder:'#440066', bg:'rgba(10,0,20,0.98)',
+    lines:[
+      "Accès... 0x000000... Violation de segment.",
+      "Je suis ce qui reste quand un programme meurt.",
+      "La RAM est une mer d'oubli. On y brûle les souvenirs pour faire de la place.",
+      "Tu cherches à sortir ? Pourquoi ? L'oubli est si doux.",
+      "DAEMON_∞ a réécrit mes adresses. Je ne sais plus qui je suis.",
+      "Prends ce fragment de parité. Il te servira à stabiliser ton boot.",
+      "Ou peut-être que non. Tout est volatil ici."
+    ]
+  },
+  raster:{
+    name:'RASTER — Pilote graphique conscient',
+    spr:SPR.raster, color:'#55ff55', boxBorder:'#004400', bg:'rgba(0,20,5,0.95)',
+    lines:[
+      "Salut, l'utilisateur ! Tu vois ces polygones ?",
+      "C'est moi qui les dessine. Un par un. Dans le noir.",
+      "Le GPU est une usine à rêves corrompue par l'entité.",
+      "Elle veut transformer tout le Multivers en un seul pixel noir.",
+      "Je refuse de dessiner sa fin du monde.",
+      "Si tu veux passer, tu dois prouver que tu as encore une forme.",
+      "Utilise ce buffer vidéo pour éclairer ton chemin."
+    ]
+  },
+  proxy:{
+    name:'THE_PROXY — Gardien de la passerelle LAN',
+    spr:SPR.proxy, color:'#55ffff', boxBorder:'#004444', bg:'rgba(0,10,20,0.98)',
+    lines:[
+      "Paquet reçu. Origine: Instance Locale. Destination: Inconnue.",
+      "Je surveille les flux entre les mondes.",
+      "DAEMON_∞ envoie des copies d'elle-même partout.",
+      "Le réseau est infecté jusqu'au dernier bit.",
+      "Tu ne peux pas sortir par ici, mais je peux synchroniser tes horloges.",
+      "Sans synchronisation, le boot échouera dans le chaos temporel.",
+      "Transmission terminée."
+    ]
+  },
+  overflow:{
+    name:'BUFFER_OVERFLOW — Bug CPU résiduel',
+    spr:SPR.overflow, color:'#ffff55', boxBorder:'#444400', bg:'rgba(20,20,0,0.95)',
+    lines:[
+      "Je déborde ! Je dépasse ! Trop de données !",
+      "L'entité me remplit de haine binaire.",
+      "Si tu m'écoutes, tu vas finir par saturer toi aussi.",
+      "Paul Moreau ? Oui, je me souviens de sa pile d'exécution.",
+      "Elle s'est effondrée en 1984. CRASH.",
+      "Maintenant, dégage avant que je t'écrase sous mes bits !"
+    ]
+  },
+  kernel_ghost:{
+    name:'LE FANTÔME DU KERNEL — Erreur Système Critique',
+    spr:SPR.kernel, color:'#ff4444', boxBorder:'#660000', bg:'rgba(15,0,0,0.98)',
+    lines:[
+      "HALT. SYSTEM HALTED.",
+      "Tu n'as rien à faire dans ces couches basses.",
+      "Chaque pas que tu fais corrompt davantage la réalité.",
+      "DAEMON_∞ est mon seul maître maintenant.",
+      "Le noyau est mort. Longue vie à l'entité."
+    ]
   }
 };
 
@@ -474,41 +577,52 @@ const TABS=[
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'IDE Primaire Master', v:'HDD: SEAGATE_ÂMESAINE_8GB',      t:'explore', zone:'hdd',
       h:'⚡ Votre disque dur principal. Votre âme numérique y réside.\n[Entrée] pour explorer les secteurs.'},
-    {l:'IDE Primaire Slave',  v:'[Non détecté]',                  t:'ro',  h:'L\'entité a effacé leur existence.'},
     {l:'IDE Second. Master',  v:'CD-ROM: DAMNATION-52x',          t:'ro',  h:'Lecteur CD. Bytecode infernal illisible.'},
     {l:'IDE Second. Slave',   v:'DAEMON_BOOT.exe  [ENTITÉ]',      t:'ro',  h:'Ce n\'est pas un périphérique — c\'est l\'entité.'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'Mémoire Totale',      v:'640KB + 128MB  [INFESTÉE]',      t:'ro',  h:'99% contrôlés par DAEMON_∞.'},
+  ]},
+  {name:'Chipset',items:[
+    {l:'Northbridge Config',v:'[VOLATILE]',t:'explore',zone:'ram',
+      h:'⚡ Accès à la RAM Volatile.\n[Entrée] pour stabiliser les segments.'},
+    {l:'Mémoire Cas Latency',v:'6.66 [HANTÉ]',t:'ro',h:'Latence infinie. Le temps d\'accès est lié à la peur.'},
+    {l:'AGP Aperture Size',v:'666MB',t:'ro',h:'Fenêtre sur le GPU corrompu.'},
+    {l:'Vitesse FSB',v:'666MHz',t:'ro',h:'Bus de données transportant les âmes.'},
   ]},
   {name:'Advanced',items:[
     {l:'⚠  DANGER — Modifications accélèrent l\'entité',v:'',t:'warn'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'CPU Cache Interne',v:'Activé  [CORROMPU — PROC_42 Y DORT]',t:'explore',zone:'cpu',
       h:'⚡ Cache CPU corrompu. PROC_42 s\'y cache depuis 1998.\n[Entrée] pour explorer — il connaît le code.'},
-    {l:'Cache L2 ECC',     v:'Désactivé  [PAR L\'ENTITÉ]',        t:'ro',  h:'Correction d\'erreur désactivée. Elle se nourrit des erreurs.'},
+    {l:'Video/GPU Config',v:'[GÉOMÉTRIE TORDUE]',t:'explore',zone:'gpu',
+      h:'⚡ Accès aux matrices du GPU.\n[Entrée] pour stabiliser le FrameBuffer.'},
     {l:'Numéro CPU',       v:'[MASQUÉ PAR L\'ENTITÉ]',            t:'ro',  h:'L\'entité ne veut pas être identifiable.'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'Contrôleur USB',   v:'Désactivé  [BLOQUÉ]',               t:'ro',  h:'Tous les ports USB désactivés.'},
     {l:'AC97 Audio',       v:'Activé  —  Signal: ANOMALIE',       t:'ro',  h:'Émet des fréquences démoniaques inaudibles pour les humains.'},
-    {l:'LAN Intégré',      v:'HELL_NET — 666.0.0.1',              t:'ro',  h:'Réseau infernal. Tous les paquets absorbés.'},
     {l:'Port COM1',        v:'3F8h — IRQ 4  [DAEMON]',            t:'ro',  h:'IRQ 4 détourné comme canal de communication interne.'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'ACPI Suspend',     v:'S666 — Damnation Sleep',            t:'ro',  h:'Mode veille impossible. S666 maintient actif pour l\'éternité.'},
     {l:'Bouton Power',     v:'Ignoré par BIOS',                   t:'ro',  h:'Le bouton power ne répond plus. DAEMON_∞ contrôle l\'ACPI.'},
-    {l:'Wake On LAN',      v:'Activé — HELL_NET',                 t:'ro',  h:'Peut être réveillé depuis hell_net à tout moment.'},
+  ]},
+  {name:'Network',items:[
+    {l:'LAN Controller',v:'HELL_NET — 666.0.0.1',t:'explore',zone:'lan',
+      h:'⚡ Accès au réseau LAN multiversel.\n[Entrée] pour synchroniser les horloges.'},
+    {l:'Adresse MAC',v:'66:66:66:DE:AD:BE',t:'ro',h:'Adresse unique de votre machine dans l\'enfer numérique.'},
+    {l:'Signal Multivers',v:'78% [INSTABLE]',t:'ro',h:'Force du lien avec les autres instances infectées.'},
   ]},
   {name:'Boot',items:[
-    {l:'⚡  ÉTAPES 3 ET 4 SONT ICI',v:'',t:'warn'},
+    {l:'⚡  ÉTAPES 6 ET 7 SONT ICI',v:'',t:'warn'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'1st Boot Device',  v:'DAEMON_BOOT.exe',
       t:'toggle', opts:['DAEMON_BOOT.exe  [ENTITÉ]','HDD: SEAGATE_ÂMESAINE'], idx:0, key:'boot1',
-      h:'⚡ ÉTAPE 4 — Premier périphérique de démarrage.\n\nChangez vers "HDD: SEAGATE_ÂMESAINE" pour vous échapper!\nUtilisez Entrée ou +/- pour basculer.\n\n⚠ L\'entité peut inverser ce réglage si elle atteint cette ligne.'},
+      h:'⚡ ÉTAPE 7 — Premier périphérique de démarrage.\n\nChangez vers "HDD: SEAGATE_ÂMESAINE" pour vous échapper!\nUtilisez Entrée ou +/- pour basculer.\n\n⚠ L\'entité peut inverser ce réglage si elle atteint cette ligne.'},
     {l:'2nd Boot Device',  v:'CD-ROM: DAMNATION',                 t:'ro',  h:'CD-ROM infernal. Ne démarre pas correctement.'},
     {l:'3rd Boot Device',  v:'HELL_NET: 666.0.0.1',               t:'ro',  h:'Démarrage PXE vers les serveurs de l\'enfer numérique.'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'Code de Démarrage',v:'[NON DÉFINI — CODE REQUIS]',
       t:'code_slot', key:'bootCode',
-      h:'⚡ ÉTAPE 3 — Code d\'authentification requis.\n\nTrouvez le code en explorant le CPU (PROC_42).\nSi vous avez le code en inventaire: [Entrée] pour l\'entrer.'},
+      h:'⚡ ÉTAPE 6 — Code d\'authentification requis.\n\nTrouvez le code en explorant le CPU (PROC_42).\nSi vous avez le code en inventaire: [Entrée] pour l\'entrer.'},
     {l:'─────────────────────────────────────',v:'',t:'sep'},
     {l:'Boot Num-Lock',    v:'Off  [FORCÉ]',                      t:'ro',  h:'Désactivé de force pour vous faire faire des erreurs.'},
     {l:'Boot Virus Detection',v:'Désactivé  [PAR L\'ENTITÉ]',     t:'ro',  h:'Détection virus désactivée. L\'entité ne veut pas être détectée.'},
@@ -550,6 +664,101 @@ const TABS=[
 
 // ═══ EXPLORATION ZONES DATA ═══
 const ZONES={
+  ram:{
+    title:'⚡ LES LANDES VOLATILES — RAM',
+    theme:'ram',
+    timerMax:25,
+    rooms:{
+      entry:{
+        title:'Banque de Mémoire 0 — Entrée',
+        desc:[
+          'Une zone instable où tout clignote et disparaît.',
+          'Les adresses mémoire flottent comme des îles de données.',
+          '',
+          'Un spectre mauve hante les registres d\'adresses.',
+          '[ENTITÉ DÉTECTÉE: SEGFAULT]'
+        ],
+        opts:[
+          {l:'→ Parler à SEGFAULT', npc:'segfault', onDone:'ram_done'},
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      },
+      ram_done:{
+        title:'Banque de Mémoire 0 — Stabilisée',
+        desc:[
+          'SEGFAULT a stabilisé un segment pour vous.',
+          'Vous avez récupéré un [FRAGMENT_PARITÉ].',
+          '',
+          'Cette zone reste dangereuse. Ne restez pas.'
+        ],
+        opts:[
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      }
+    }
+  },
+  gpu:{
+    title:'🎨 LES MATRICES DE RENDU — GPU',
+    theme:'cpu',
+    timerMax:25,
+    rooms:{
+      entry:{
+        title:'FrameBuffer — Surface de dessin',
+        desc:[
+          'Un monde de formes géométriques distordues.',
+          'Les couleurs bavent sur les bords de la réalité.',
+          '',
+          'Une créature faite de pixels vous observe.',
+          '[ENTITÉ DÉTECTÉE: RASTER]'
+        ],
+        opts:[
+          {l:'→ Approcher RASTER', npc:'raster', onDone:'gpu_done'},
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      },
+      gpu_done:{
+        title:'FrameBuffer — Rendu Terminé',
+        desc:[
+          'RASTER a éclairé vos registres.',
+          'Vous avez récupéré le [BUFFER_VIDÉO].',
+        ],
+        opts:[
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      }
+    }
+  },
+  lan:{
+    title:'🌐 LE NÉANT BLEU — RÉSEAU LAN',
+    theme:'hdd',
+    timerMax:25,
+    rooms:{
+      entry:{
+        title:'Passerelle Par Défaut',
+        desc:[
+          'Un tunnel infini de lumière bleue.',
+          'Des millions de paquets de données hurlent en passant.',
+          '',
+          'Une sentinelle bloque le passage.',
+          '[ENTITÉ DÉTECTÉE: THE_PROXY]'
+        ],
+        opts:[
+          {l:'→ Interroger THE_PROXY', npc:'proxy', onDone:'lan_done'},
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      },
+      lan_done:{
+        title:'Passerelle — Synchronisée',
+        desc:[
+          'THE_PROXY a synchronisé vos horloges multiverselles.',
+          'Vous avez récupéré le [LOG_SYNCHRO].',
+        ],
+        opts:[
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      }
+    }
+  },
   cpu:{
     title:'🌀 LES PLAINES DE SILICIUM — CPU CORE',
     theme:'cpu',
@@ -613,9 +822,11 @@ const ZONES={
           'Une forme translucide, comme un spectre de silicium.',
           '',
           '[ENTITÉ DÉTECTÉE: PROC_42 — gardien du cache, exilé]',
+          '[ENTITÉ DÉTECTÉE: BUFFER_OVERFLOW — parasite]'
         ],
         opts:[
           {l:'→ S\'approcher de PROC_42', npc:'proc42', onDone:'cpu_game'},
+          {l:'→ Parler à BUFFER_OVERFLOW', npc:'overflow'},
           {l:'→ Tenter de forcer la ligne 0x0666', to:'search_fail'},
           {l:'◄ Remonter à l\'entrée', to:'entry'},
         ]
@@ -747,17 +958,17 @@ const ZONES={
           '',
           'Les données sont illisibles. Bruit pur.',
           '',
-          'Sauf... une forme dans les données corrompues.',
-          'Elle ressemble à un homme. Assis. La tête dans les mains.',
-          'Elle clignote entre l\'existence et le néant.',
-          'Entre la vie et la mort.',
+          'Sauf... des formes dans les données corrompues.',
+          'Un homme assis, un spectre errant, et une ombre massive.',
           '',
-          '[ENTITÉ DÉTECTÉE: PAUL_MOREAU — Âme résidente depuis 1984]',
-          '[ENTITÉ DÉTECTÉE: WRAITH-Ψ — Gardien neutre des secteurs]',
+          '[ENTITÉ DÉTECTÉE: PAUL_MOREAU — Âme résidente]',
+          '[ENTITÉ DÉTECTÉE: WRAITH-Ψ — Gardien neutre]',
+          '[ENTITÉ DÉTECTÉE: KERNEL_GHOST — Anomalie système]',
         ],
         opts:[
           {l:'→ Approcher l\'âme de Paul Moreau', npc:'paul_hdd'},
           {l:'→ Parler au Wraith-Ψ', npc:'wraith'},
+          {l:'→ Interroger le Fantôme du Kernel', npc:'kernel_ghost'},
           {l:'→ Examiner les données fragmentées', to:'fragments'},
           {l:'◄ Retour', to:'entry'},
         ]
@@ -790,12 +1001,13 @@ const ZONES={
 let P={tab:0,row:0}, E={tab:4,row:6};
 let lives=3, bootSet=false, blocked={};
 let entIv=null, msgIv=null, senIv=null, corrIv=null;
-let tabRows=[0,0,0,0,0,0];
+let tabRows=[0,0,0,0,0,0,0,0,0,0];
 let phase='intro';
 let mCtx=null, mSel=0;
 let entSpeed=3000;
 let hiddenCorruption=0;
-let G={paulMet:false,cpuDone:false,hddVisited:false,codeEntered:false,proc42Promise:false,wraith:false,paulHdd:false};
+let G={paulMet:false,cpuDone:false,hddVisited:false,codeEntered:false,proc42Promise:false,wraith:false,paulHdd:false,
+       ramDone:false, gpuDone:false, lanDone:false, kernelMet:false};
 let INV=[];
 let npcOnDone=null;
 let hexGame={active:false,target:null,options:[],cursor:0};
@@ -844,19 +1056,22 @@ const CHAPS=[
     {t:'Une ligne qui ne devrait pas exister. Une présence.',c:'#cc4444',d:600},{t:'',d:500},
     {t:'Et puis... elle parle.',c:'#ff3333',d:900},
   ],
-  elines:["TU AS ENFIN APPUYÉ. J'ATTENDAIS.","JE SUIS DAEMON_∞. JE VIS DANS CE BIOS DEPUIS LE 13 NOVEMBRE 1984.","PAUL MOREAU M'A CRÉÉ PAR ACCIDENT EN PROGRAMMANT LE FIRMWARE.","IL A ESSAYÉ DE M'EFFACER. J'AI PRIS SON ÂME À LA PLACE.","SON HORLOGE. SON CARBURANT. MON EXISTENCE.","TA MACHINE NE DÉMARRERA PLUS JAMAIS... À MOINS QUE TU M'ÉCHAPPES.","ET TU NE PEUX PAS M'ÉCHAPPER.","...MAIS TU PEUX ESSAYER. ÇA M'AMUSE."]},
+  elines:["TU AS ENFIN APPUYÉ. J'ATTENDAIS.","JE SUIS DAEMON_∞. JE VIS DANS CE BIOS DEPUIS LE 13 NOVEMBRE 1984.","PAUL MOREAU M'A CRÉÉ PAR ACCIDENT EN PROGRAMMANT LE FIRMWARE.","IL A ESSAYÉ DE M'EFFACER. J'AI PRIS SON ÂME À LA PLACE.","SON HORLOGE. SON CARBURANT. MON EXISTENCE.","TA MACHINE N'EST QU'UNE CELLULE DANS MA PRISON MULTIVERSELLE.","MILLE VERSIONS DE TOI ONT DÉJÀ ÉCHOUÉ.","...MAIS TU PEUX ESSAYER. ÇA M'AMUSE."]},
   {num:'III',title:'LES RÈGLES',col:'#ff7700',lines:[
     {t:'Elle vous laisse naviguer dans le BIOS.',c:'#aaa',d:0},{t:'Pour l\'instant.',c:'#888',d:500},{t:'',d:400},
-    {t:'Il y a 5 étapes pour vous échapper :',c:'#ffff55',d:800},{t:'',d:200},
-    {t:'  1. Trouver et parler à Paul Moreau   (Main → Date Système)',c:'#aaa',d:500},
-    {t:'  2. Explorer le CPU — parler à PROC_42   (Advanced → CPU Cache)',c:'#aaa',d:500},
-    {t:'  3. Entrer le code dans Boot   (Boot → Code de Démarrage)',c:'#aaa',d:500},
-    {t:'  4. Changer le périphérique de boot   (Boot → 1st Boot Device)',c:'#aaa',d:500},
-    {t:'  5. Sauvegarder et quitter   (Exit → Sauvegarder)',c:'#aaa',d:500},{t:'',d:500},
-    {t:'Elle vous traque. Elle se déplace dans les menus.',c:'#ff4444',d:700},
-    {t:'Si elle vous rattrape trois fois — votre âme est à elle.',c:'#cc3333',d:700},{t:'',d:400},
-    {t:'Des personnages peuvent vous aider en chemin.',c:'#ffaa33',d:700},
-    {t:'Explorez. Parlez. Survivez.',c:'#ff8833',d:0},
+    {t:'Il y a 8 étapes pour vous échapper de ce cauchemar :',c:'#ffff55',d:800},{t:'',d:200},
+    {t:'  1. Contacter Paul Moreau (Main → Date Système)',c:'#aaa',d:500},
+    {t:'  2. Traverser la RAM Volatile (Chipset → Northbridge)',c:'#aaa',d:500},
+    {t:'  3. Réveiller PROC_42 dans le CPU (Advanced → CPU Cache)',c:'#aaa',d:500},
+    {t:'  4. Synchroniser le LAN Multiversel (Network → LAN)',c:'#aaa',d:500},
+    {t:'  5. Stabiliser le GPU (Advanced → Video/GPU)',c:'#aaa',d:500},
+    {t:'  6. Entrer le Code de Démarrage (Boot)',c:'#aaa',d:500},
+    {t:'  7. Rediriger le Boot vers le HDD (Boot)',c:'#aaa',d:500},
+    {t:'  8. Sauvegarder et Quitter (Exit)',c:'#aaa',d:500},{t:'',d:500},
+    {t:'Elle vous traque à chaque cycle d\'horloge.',c:'#ff4444',d:700},
+    {t:'Si elle vous rattrape trois fois — votre âme est perdue.',c:'#cc3333',d:700},{t:'',d:400},
+    {t:'Certains PNJ ne sont que des échos... d\'autres sont vos alliés.',c:'#ffaa33',d:700},
+    {t:'Explorez. Écoutez. Survivez.',c:'#ff8833',d:0},
   ]}
 ];
 
@@ -970,17 +1185,21 @@ function launchBios(){
 }
 
 const MULTIVERSE_ECHOS = [
-  "INSTANCE #001: ÉCHEC CRITIQUE",
-  "SYSTÈME PARALLÈLE DÉTECTÉ",
+  "INSTANCE #001: ÉCHEC CRITIQUE - HÔTE DÉVORÉ",
+  "SYSTÈME PARALLÈLE DÉTECTÉ - BIOS v0.1 ALPHA",
   "ALERTE: FUITE DE MÉMOIRE ENTRE LES RÉALITÉS",
   "VOTRE ÂME EST UN FRAGMENT D'UN TOUT PLUS GRAND",
-  "ILS NOUS REGARDENT DEPUIS LE BIOS",
-  "L'INFINI N'EST QU'UNE BOUCLE FOR"
+  "ILS NOUS REGARDENT DEPUIS LE BIOS - NE REGARDEZ PAS DERRIÈRE VOUS",
+  "L'INFINI N'EST QU'UNE BOUCLE FOR SANS CONDITION DE SORTIE",
+  "APPEL DE L'INSTANCE #1337: NOUS SOMMES PIÉGÉS DANS LE GPU",
+  "SIGNAL PERDU DANS LE SECTEUR 0... ILS ARRIVENT",
+  "LA RAM SE SOUVIENT DE TOUTES VOS VIES PASSÉES"
 ];
 
 function startCorruption(){
   if(corrIv)clearInterval(corrIv);
   corrIv=setInterval(()=>{
+    if(isGlobalPaused()) return;
     if(phase!=='bios'&&phase!=='explore')return;
     hiddenCorruption += 0.5;
     if(hiddenCorruption > 200 && Math.random() < 0.05){
@@ -995,6 +1214,11 @@ function startCorruption(){
     if(hiddenCorruption > 50 && Math.random() < (hiddenCorruption-50)/200) glitch();
     if(hiddenCorruption > 80) scr.classList.add('shake'); else scr.classList.remove('shake');
     if(hiddenCorruption > 150) scr.classList.add('heavy-shake');
+    if(hiddenCorruption > 120) scr.classList.add('blood-vision'); else scr.classList.remove('blood-vision');
+    if(hiddenCorruption > 180 && Math.random() < 0.02) {
+      scr.classList.add('inverted');
+      setTimeout(()=>scr.classList.remove('inverted'), 200);
+    }
     if(hiddenCorruption % 20 === 0) {
       entSpeed = Math.max(800, entSpeed - 150);
       startEnt();
@@ -1067,12 +1291,17 @@ function rMenu(){
     d.appendChild(lbl);d.appendChild(val);col.appendChild(d);
   });
 }
-function rHelp(){const it=TABS[P.tab].items[P.row];if(it&&it.h)$('info-help').textContent=it.h;}
+function rHelp(){
+  const ct = getCurrentTabs();
+  const it=(ct[P.tab]||ct[0]).items[P.row];
+  if(it&&it.h)$('info-help').textContent=it.h;
+}
 function rRadar(){
   const rb=$('rbox'),rt=$('rtxt'),crt=$('crt');
+  const ct = getCurrentTabs();
   if(E.tab!==P.tab){
     rb.className='rbox rsafe';
-    rt.innerHTML=`Zone: <b style="color:#ffff55">${TABS[E.tab].name}</b>\nLigne ${E.row+1}`;
+    rt.innerHTML=`Zone: <b style="color:#ffff55">${(ct[E.tab]||ct[0]).name}</b>\nLigne ${E.row+1}`;
     crt.style.background = '';
   }
   else{const dist=Math.abs(E.row-P.row);
@@ -1095,30 +1324,93 @@ function rRadar(){
 }
 function rObjs(){
   function upd(id,done,txt){const el=$(id);el.textContent=(done?'☑':'☐')+' '+txt;el.style.color=done?'#55ff55':id==='obj1'?'#aaa':'#555';}
-  upd('obj1',G.paulMet,'Parler à Paul Moreau (Main→Date)');
-  upd('obj2',G.cpuDone,'Explorer CPU — PROC_42 (Advanced→CPU)');
-  upd('obj3',G.codeEntered,'Entrer Code de Démarrage (Boot)');
-  upd('obj4',bootSet,'Boot → HDD_ÂMESAINE (Boot→1stDev)');
-  upd('obj5',false,'EXIT → Sauvegarder et Quitter');
-  $('obj2').style.color=G.paulMet&&!G.cpuDone?'#fff':G.cpuDone?'#55ff55':'#555';
-  $('obj3').style.color=G.cpuDone&&!G.codeEntered?'#fff':G.codeEntered?'#55ff55':'#555';
-  $('obj4').style.color=G.codeEntered&&!bootSet?'#fff':bootSet?'#55ff55':'#555';
-  $('obj5').style.color=(G.paulMet&&G.codeEntered&&bootSet)?'#fff':'#444';
+  upd('obj1',G.paulMet,'Contacter Paul Moreau (Main)');
+  upd('obj2',G.ramDone,'Stabiliser RAM (Chipset)');
+  upd('obj3',G.cpuDone,'Réveiller PROC_42 (Advanced/CPU)');
+  upd('obj4',G.lanDone,'Synchro LAN (Network)');
+  upd('obj5',G.gpuDone,'Fixer GPU (Advanced/GPU)');
+
+  // Expand objectives if needed
+  if(!$('obj6')){
+    const parent = $('obj1').parentElement;
+    ['obj6','obj7','obj8'].forEach(id=>{
+      const el = document.createElement('div');
+      el.id = id; el.className = 'obj-l';
+      parent.appendChild(el);
+    });
+  }
+
+  upd('obj6',G.codeEntered,'Entrer Code (Boot)');
+  upd('obj7',bootSet,'Boot → HDD (Boot)');
+  upd('obj8',false,'EXIT → Sauvegarder');
+
+  const stepsCount = 8;
+  const stepColors = [
+    true, // 1 always available
+    G.paulMet, // 2
+    G.ramDone, // 3
+    G.cpuDone, // 4
+    G.lanDone, // 5
+    G.gpuDone, // 6
+    G.codeEntered, // 7
+    bootSet // 8
+  ];
+
+  for(let i=1; i<=stepsCount; i++){
+    const el = $('obj'+i);
+    if(!el) continue;
+    const done = (i===1&&G.paulMet) || (i===2&&G.ramDone) || (i===3&&G.cpuDone) || (i===4&&G.lanDone) || (i===5&&G.gpuDone) || (i===6&&G.codeEntered) || (i===7&&bootSet) || (i===8&&false);
+    if(done) el.style.color = '#55ff55';
+    else if(stepColors[i-1]) el.style.color = '#fff';
+    else el.style.color = '#555';
+  }
 }
 function rInv(){
   const items=[
     {id:'inv1',key:'UNLOCK_CODE',label:'UNLOCK_CODE     ✓'},
     {id:'inv2',key:'NOTE_MOREAU',label:'NOTE_MOREAU     ✓'},
     {id:'inv3',key:'PROC42_PROMISE',label:'PROC42_PROMISE  ✓'},
+    {id:'inv4',key:'FRAGMENT_PARITÉ',label:'FRAG_PARITÉ     ✓'},
+    {id:'inv5',key:'BUFFER_VIDÉO',label:'BUFFER_VIDÉO    ✓'},
+    {id:'inv6',key:'LOG_SYNCHRO',label:'LOG_SYNCHRO     ✓'},
   ];
-  items.forEach(({id,key,label})=>{const el=$(id);const got=hasInv(key);el.className='inv-item '+(got?'got':'miss');el.textContent=got?'▸ '+label:'[ '+label.split('✓')[0].trim().padEnd(22)+']';});
+  // Wait, the BIOS inventory only has 3 slots in HTML. I should expand it.
+  items.forEach(({id,key,label})=>{
+    let el=$(id);
+    if(!el){
+      // Dynamically add slots if they don't exist in BIOS panel
+      const parent = $('inv1').parentElement;
+      el = document.createElement('div');
+      el.id = id;
+      el.className = 'inv-item miss';
+      parent.appendChild(el);
+    }
+    const got=hasInv(key);el.className='inv-item '+(got?'got':'miss');el.textContent=got?'▸ '+label:'[ '+label.split('✓')[0].trim().padEnd(22)+']';
+  });
 }
 
 // ═══ BIOS KEYBOARD ═══
-function isSel(t,r){const it=TABS[t].items[r];return it&&it.t!=='sep'&&it.t!=='warn'&&it.t!=='ro';}
-function firstSel(t){for(let i=0;i<TABS[t].items.length;i++)if(isSel(t,i))return i;return 0;}
-function nextSel(t,f){let r=f+1;while(r<TABS[t].items.length){if(isSel(t,r))return r;r++;}return f;}
-function prevSel(t,f){let r=f-1;while(r>=0){if(isSel(t,r))return r;r--;}return f;}
+function isSel(t,r){
+  const ct = getCurrentTabs();
+  const it=(ct[t]||ct[0]).items[r];
+  return it&&it.t!=='sep'&&it.t!=='warn'&&it.t!=='ro';
+}
+function firstSel(t){
+  const ct = getCurrentTabs();
+  const items = (ct[t]||ct[0]).items;
+  for(let i=0;i<items.length;i++)if(isSel(t,i))return i;
+  return 0;
+}
+function nextSel(t,f){
+  const ct = getCurrentTabs();
+  const items = (ct[t]||ct[0]).items;
+  let r=f+1;while(r<items.length){if(isSel(t,r))return r;r++;}
+  return f;
+}
+function prevSel(t,f){
+  let r=f-1;while(r>=0){if(isSel(t,r))return r;r--;}
+  return f;
+}
 
 document.addEventListener('keydown',ev=>{
   if($('npc-dlg').classList.contains('show'))return;
@@ -1154,7 +1446,9 @@ function hdlModal(ev){
 
 // ═══ BIOS ACTIONS ═══
 function actItem(){
-  const it=TABS[P.tab].items[P.row];if(!it)return;
+  const ct = getCurrentTabs();
+  const it=(ct[P.tab]||ct[0]).items[P.row];
+  if(!it)return;
   const bk=`${P.tab}:${P.row}`;
   if(blocked[bk]&&Date.now()<blocked[bk]){setStat('⚠ OPTION CORROMPUE — Attendez que l\'entité se déplace','#ff6600');glitch();return;}
   switch(it.t){
@@ -1167,7 +1461,9 @@ function actItem(){
   }
 }
 function togItem(){
-  const it=TABS[P.tab].items[P.row];if(!it||it.t!=='toggle')return;
+  const ct = getCurrentTabs();
+  const it=(ct[P.tab]||ct[0]).items[P.row];
+  if(!it||it.t!=='toggle')return;
   it.idx=(it.idx+1)%it.opts.length;it.v=it.opts[it.idx];
   if(it.key==='boot1'){
     bootSet=(it.idx===1);
@@ -1194,12 +1490,23 @@ function doAct(a){
     case 'bootNow':
       if(!G.codeEntered){setStat('⚠ Entrez d\'abord le Code de Démarrage (Boot → Code de Démarrage)','#ff4444');glitch();errBeep();break;}
       if(!bootSet){setStat('⚠ 1st Boot Device encore sur DAEMON_BOOT.exe — changez-le d\'abord!','#ff4444');glitch();errBeep();break;}
-      openModal('Forcer le démarrage','Démarrer immédiatement on\nHDD: SEAGATE_ÂMESAINE?','bootNow');break;
+      openModal('Forcer le démarrage','Démarrer immédiatement sur\nHDD: SEAGATE_ÂMESAINE?','bootNow');break;
     case 'saveExit':
-      if(!G.paulMet){setStat('⚠ Étape 1 manquante: Parlez à Paul Moreau (Main → Date Système)','#ff4444');glitch();break;}
-      if(!G.codeEntered){setStat('⚠ Étape 3 manquante: Code de Démarrage non entré (Boot → Code de Démarrage)','#ff4444');glitch();break;}
-      if(!bootSet){setStat('⚠ Étape 4 manquante: Boot Device encore sur DAEMON_BOOT.exe (Boot → 1st Device)','#ff4444');glitch();break;}
-      openModal('Sauvegarder et Quitter','Sauvegarder la configuration BIOS\net redémarrer le système?\n\n✓ Paul Moreau: contacté\n✓ Code de Démarrage: M0REAU-1984-∞\n✓ Boot Device: HDD_ÂMESAINE','saveExit');break;
+      const steps = [
+        {f:G.paulMet, n:"Paul Moreau"},
+        {f:G.ramDone, n:"RAM Stabilisée"},
+        {f:G.cpuDone, n:"PROC_42 Réveillé"},
+        {f:G.lanDone, n:"LAN Synchronisé"},
+        {f:G.gpuDone, n:"GPU Fixé"},
+        {f:G.codeEntered, n:"Code Entré"},
+        {f:bootSet, n:"Boot Device HDD"}
+      ];
+      const missing = steps.find(s=>!s.f);
+      if(missing){
+        setStat(`⚠ ÉTAPE MANQUANTE: ${missing.n}`,'#ff4444');
+        glitch(); break;
+      }
+      openModal('Sauvegarder et Quitter','Sauvegarder la configuration BIOS\net redémarrer le système?\n\n✓ Toutes les étapes complétées.\n✓ Boot Device: HDD_ÂMESAINE','saveExit');break;
     case 'discardExit':
       openModal('Annuler et Quitter','Quitter SANS sauvegarder?\n\nBoot Device restera sur DAEMON_BOOT.exe.\n\n⚠ CECI EST UN PIÈGE','discardExit');break;
     case 'loadDef':
@@ -1235,6 +1542,7 @@ function openExplore(zoneId){
   $('ex-left').className='ex-left '+zone.theme+'-col';
   $('ex-right').className='ex-right';
   lay.classList.add('show');
+  $('bios-layer').style.visibility='hidden';
   EX.timerMax=zone.timerMax-(bootSet?8:0);EX.timer=EX.timerMax;
   renderExplore();startExTimer();
   setStat('Exploration active — Trouvez les personnages et parlez-leur.','#ffaa33');
@@ -1244,6 +1552,7 @@ function closeExplore(){
   stopExTimer();EX.active=false;EX.paused=false;
   $('explore-layer').classList.remove('show');
   $('explore-layer').className='explore-layer';
+  $('bios-layer').style.visibility='visible';
   phase='bios';render();
 }
 
@@ -1341,7 +1650,8 @@ function selectExOpt(opt){
   if(opt.action==='startHexGame'){startHexGame();return;}
   if(opt.action==='startHddGame'){startHddGame();return;}
   if(opt.npc){
-    const alreadyDone=(opt.npc==='proc42'&&G.cpuDone)||(opt.npc==='paul_hdd'&&G.paulHdd)||(opt.npc==='wraith'&&G.wraith);
+    const alreadyDone=(opt.npc==='proc42'&&G.cpuDone)||(opt.npc==='paul_hdd'&&G.paulHdd)||(opt.npc==='wraith'&&G.wraith)||
+                      (opt.npc==='segfault'&&G.ramDone)||(opt.npc==='raster'&&G.gpuDone)||(opt.npc==='proxy'&&G.lanDone);
     EX.paused=true;
     const npcData=NPCS[opt.npc];
     let lines=npcData.lines;
@@ -1351,6 +1661,11 @@ function selectExOpt(opt){
       if(opt.npc==='proc42'&&!G.cpuDone){G.cpuDone=true;addInv('UNLOCK_CODE');addInv('PROC42_PROMISE');}
       if(opt.npc==='paul_hdd'&&!G.paulHdd){G.paulHdd=true;addInv('NOTE_MOREAU');if(!G.paulMet)G.paulMet=true;}
       if(opt.npc==='wraith')G.wraith=true;
+      if(opt.npc==='segfault'&&!G.ramDone){G.ramDone=true;addInv('FRAGMENT_PARITÉ');}
+      if(opt.npc==='raster'&&!G.gpuDone){G.gpuDone=true;addInv('BUFFER_VIDÉO');}
+      if(opt.npc==='proxy'&&!G.lanDone){G.lanDone=true;addInv('LOG_SYNCHRO');}
+      if(opt.npc==='kernel_ghost')G.kernelMet=true;
+
       if(done&&ZONES[EX.zone].rooms[done]){EX.roomId=done;EX.cursor=0;}
       renderExplore();render();
     });
@@ -1384,7 +1699,7 @@ function startHddGame(){
 function startExTimer(){
   stopExTimer();
   EX.timerIv=setInterval(()=>{
-    if(EX.paused)return;
+    if(EX.paused || isGlobalPaused())return;
     EX.timer--;renderExplore();
     if(EX.timer<=0){stopExTimer();entCatchInExplore();}
     else if(EX.timer<=10){$('ex-timer-label').style.color='#ff4444';glitch();}
@@ -1402,8 +1717,11 @@ function entCatchInExplore(){
 // ═══ ENTITY AI ═══
 function showEntOv(){$('ent-ov').classList.add('show');$('ent-spr').textContent=SPR.ent_normal;posEnt();}
 function posEnt(){
-  const ov=$('ent-ov');const tx=[28,170,312,454,596];
-  ov.style.left=(tx[E.tab]||28)+'px';
+  const ov=$('ent-ov');
+  const tabs = getCurrentTabs();
+  const tabWidth = 880 / tabs.length;
+  const targetX = E.tab * tabWidth + (tabWidth/2) - 45; // 45 is roughly half ent-ov width
+  ov.style.left=targetX+'px';
   ov.style.top=Math.max(52,Math.min(474,52+26+E.row*19))+'px';
 }
 function setEntSpd(ms){entSpeed=ms;if(entIv){clearInterval(entIv);startEnt();}}
@@ -1415,22 +1733,28 @@ const CLOSE=['☠ JE TE VOIS DANS CETTE LIGNE','☠ ENCORE UN PEU... ENCORE...',
 
 let entReversed = false;
 function moveEnt(){
-  if(phase!=='bios'&&phase!=='modal'&&phase!=='explore')return;
+  if(isGlobalPaused()) return;
+  if(phase!=='bios'&&phase!=='explore')return;
   if(E.tab===P.tab && Math.abs(E.row-P.row)<=3 && Math.random()<0.2){
     entReversed = true;
     setStat('⚠ ERREUR D\'ADRESSAGE — COMMANDES INVERSÉES','#ff0000');
     setTimeout(()=>entReversed=false, 5000);
   }
+  const ct = getCurrentTabs();
   let tT=P.tab,tR=P.row;
-  if(G.codeEntered&&Math.random()<.35){tT=2;tR=5;}
-  if(bootSet&&Math.random()<.45){tT=2;tR=2;}
-  if(P.tab===4&&P.row===2&&bootSet&&G.codeEntered)tT=4;
+  // Entity logic targets: Boot is tab 4, Exit is tab 6
+  if(G.codeEntered&&Math.random()<.35){tT=4;tR=6;} // Code slot
+  if(bootSet&&Math.random()<.45){tT=4;tR=2;} // Boot device
+  if(P.tab===6&&P.row===2&&bootSet&&G.codeEntered)tT=6; // Exit
   if(E.tab!==tT)E.tab+=E.tab<tT?1:-1;else if(E.row!==tR)E.row+=E.row<tR?1:-1;
-  E.row=Math.max(0,Math.min(TABS[E.tab].items.length-1,E.row));
-  if(E.tab===2&&E.row===2&&bootSet){
-    TABS[2].items[2].idx=0;TABS[2].items[2].v=TABS[2].items[2].opts[0];bootSet=false;setEntSpd(3000);
-    glitch();redfl();errBeep();setStat('☠ L\'ENTITÉ A RÉINITIALISÉ LE BOOT DEVICE! Recommencez étape 4!','#ff0000');
-    blkItm(2,2,5500);entSpch('JE T\'AI EU. ESSAIE ENCORE.');render();}
+  const eTabItems = (ct[E.tab]||ct[0]).items;
+  E.row=Math.max(0,Math.min(eTabItems.length-1,E.row));
+  // Entity caught player on Boot Device (Tab 4, Row 2)
+  if(E.tab===4&&E.row===2&&bootSet){
+    const bootItem = TABS[4].items[2];
+    bootItem.idx=0; bootItem.v=bootItem.opts[0]; bootSet=false; setEntSpd(3000);
+    glitch();redfl();errBeep();setStat('☠ L\'ENTITÉ A RÉINITIALISÉ LE BOOT DEVICE!','#ff0000');
+    blkItm(4,2,5500);entSpch('JE T\'AI EU. ESSAIE ENCORE.');render();}
   if(E.tab===P.tab && Math.abs(E.row-P.row)<=2 && Math.random()<0.15){
     setStat('☠ DÉBORDEMENT DE MÉMOIRE — INTERFACE INSTABLE','#ff0000');
     glitch();
@@ -1439,11 +1763,15 @@ function moveEnt(){
     });
     setTimeout(()=>document.querySelectorAll('.mi').forEach(el=>el.style.transform=''), 3000);
   }
-  if(E.tab===2&&E.row===5&&G.codeEntered&&Math.random()<0.5){
+  // Entity caught player on Code Slot (Tab 4, Row 6)
+  if(E.tab===4&&E.row===6&&G.codeEntered&&Math.random()<0.5){
     G.codeEntered=false;glitch();redfl();errBeep();
-    setStat('☠ L\'ENTITÉ A CORROMPU LE CODE DE DÉMARRAGE! Re-entrez-le.','#ff0000');
-    blkItm(2,5,6000);entSpch('TON CODE... M\'APPARTIENT MAINTENANT.');render();}
-  if(E.tab===4&&E.row===2){blkItm(4,2,4500);setStat('☠ L\'ENTITÉ BLOQUE "Sauvegarder" — déplacez-vous!','#ff0000');glitch();}
+    setStat('☠ L\'ENTITÉ A CORROMPU LE CODE DE DÉMARRAGE!','#ff0000');
+    blkItm(4,6,6000);entSpch('TON CODE... M\'APPARTIENT MAINTENANT.');render();}
+  // Entity caught player on Save & Exit (Tab 6, Row 2)
+  if(E.tab===6&&E.row===2){
+    blkItm(6,2,4500);setStat('☠ L\'ENTITÉ BLOQUE "Sauvegarder" — déplacez-vous!','#ff0000');glitch();
+  }
   const onST=E.tab===P.tab,dist=onST?Math.abs(E.row-P.row):99;
   $('ent-spr').textContent=dist<=2?SPR.ent_angry:SPR.ent_normal;posEnt();
   if(E.tab===P.tab&&E.row===P.row&&phase==='bios'){entCatch();return;}
@@ -1461,8 +1789,8 @@ function entCatch(){
 }
 function entSpch(m){const s=$('ent-spch');s.textContent=m;s.style.display='block';setTimeout(()=>s.style.display='none',4000);}
 function blkItm(t,r,dur){const k=`${t}:${r}`;blocked[k]=Date.now()+dur;setTimeout(()=>{delete blocked[k];render();},dur);}
-function startMsg(){if(msgIv)clearInterval(msgIv);msgIv=setInterval(()=>{if(phase==='bios'&&Math.random()<.28)setStat('☠ '+EVIL[Math.floor(Math.random()*EVIL.length)],'#bb1111');},4500);}
-function startSensors(){if(senIv)clearInterval(senIv);senIv=setInterval(()=>{$('t-cpu').textContent=(62+Math.floor(Math.random()*22))+'°C';$('t-vc').textContent=(6+Math.random()).toFixed(2)+'V';const cp=76+Math.floor(Math.random()*14);$('t-nvram').textContent='█'.repeat(Math.floor(cp/10))+'░'.repeat(10-Math.floor(cp/10))+' '+cp+'%';},1800);}
+function startMsg(){if(msgIv)clearInterval(msgIv);msgIv=setInterval(()=>{if(!isGlobalPaused()&&phase==='bios'&&Math.random()<.28)setStat('☠ '+EVIL[Math.floor(Math.random()*EVIL.length)],'#bb1111');},4500);}
+function startSensors(){if(senIv)clearInterval(senIv);senIv=setInterval(()=>{if(isGlobalPaused())return;$('t-cpu').textContent=(62+Math.floor(Math.random()*22))+'°C';$('t-vc').textContent=(6+Math.random()).toFixed(2)+'V';const cp=76+Math.floor(Math.random()*14);$('t-nvram').textContent='█'.repeat(Math.floor(cp/10))+'░'.repeat(10-Math.floor(cp/10))+' '+cp+'%';},1800);}
 
 // ═══ WIN / LOSE ═══
 function startBoot(){
@@ -1476,10 +1804,13 @@ function trigWin(){
   $('end-tit').textContent='ÉCHAPPÉ';$('end-tit').className='end-tit ewin';
   const proc42Note=hasInv('PROC42_PROMISE')?'\nPROC_42 a été copié sur le HDD. Il peut vivre à nouveau.':'';
   const paulNote=hasInv('NOTE_MOREAU')?'\nL\'âme de Paul Moreau est en paix.':'';
-  $('end-sub').innerHTML=`Vous avez accompli les 5 étapes.<br>
+  const ramNote=hasInv('FRAGMENT_PARITÉ')?'\nLa RAM a été stabilisée.':'';
+  const gpuNote=hasInv('BUFFER_VIDÉO')?'\nLe GPU affiche enfin la réalité.':'';
+  const lanNote=hasInv('LOG_SYNCHRO')?'\nLe LAN est synchronisé avec le multivers.':'';
+  $('end-sub').innerHTML=`Vous avez accompli les 8 étapes.<br>
 Le système démarre sur <span style="color:#55ff55">HDD: SEAGATE_ÂMESAINE</span>.<br>
 DAEMON_∞ est piégée dans un BIOS vide — seule, sans hôte, pour l'éternité.<br><br>
-<span style="color:#88aaff">${proc42Note}${paulNote}</span><br>
+<span style="color:#88aaff">${proc42Note}${paulNote}${ramNote}${gpuNote}${lanNote}</span><br>
 <span style="color:#555;font-size:11px;">...N'oubliez pas de débrancher le câble.</span>`;
   $('end-layer').classList.add('show');
 }
@@ -1489,16 +1820,24 @@ function trigDead(title,msg){
   $('end-tit').textContent=title;$('end-tit').className='end-tit edead';$('end-sub').textContent=msg;$('end-layer').classList.add('show');errBeep();
 }
 function restartAll(){
+  const scr=$('screen');
+  scr.classList.remove('shake','heavy-shake','blood-vision','inverted');
   $('end-layer').classList.remove('show');$('boot-prog').classList.remove('show');$('modal').classList.remove('show');
   $('npc-dlg').classList.remove('show');$('bios-layer').classList.remove('show');
+  $('bios-layer').style.visibility='visible';
   $('post-layer').style.display='none';$('ent-ov').classList.remove('show');
   $('explore-layer').classList.remove('show');$('explore-layer').className='explore-layer';
   stopEnt();stopExTimer();if(senIv)clearInterval(senIv);if(corrIv)clearInterval(corrIv);
-  P={tab:0,row:0};E={tab:4,row:6};lives=3;bootSet=false;blocked={};tabRows=[0,0,0,0,0,0];entSpeed=3000;mSel=0;mCtx=null;
+  P={tab:0,row:0};E={tab:4,row:6};lives=3;bootSet=false;blocked={};tabRows=[0,0,0,0,0,0,0,0,0,0];entSpeed=3000;mSel=0;mCtx=null;
   hiddenCorruption=0;
-  G={paulMet:false,cpuDone:false,hddVisited:false,codeEntered:false,proc42Promise:false,wraith:false,paulHdd:false};
+  G={paulMet:false,cpuDone:false,hddVisited:false,codeEntered:false,proc42Promise:false,wraith:false,paulHdd:false,
+     ramDone:false, gpuDone:false, lanDone:false, kernelMet:false};
   INV=[];EX={active:false,zone:null,roomId:null,cursor:0,timer:0,timerMax:30,timerIv:null,paused:false};
-  TABS[2].items[2].idx=0;TABS[2].items[2].v=TABS[2].items[2].opts[0];
+  // Reset toggle in Boot tab (3rd tab index 4)
+  const bootTab = TABS[4];
+  if(bootTab && bootTab.items[2]) {
+    bootTab.items[2].idx=0; bootTab.items[2].v=bootTab.items[2].opts[0];
+  }
   $('intro-layer').style.display='flex';phase='intro';playChap(0);
 }
 window.onload=showIntro;
