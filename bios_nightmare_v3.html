@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>BIOS v6.66 — POSSÉDÉ (Refonte Multivers)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden;font-family:'Share Tech Mono','Courier New',monospace;}
+#scanlines{position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.12) 2px,rgba(0,0,0,0.12) 4px);pointer-events:none;z-index:9999;}
+#crt{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,0.65) 100%);pointer-events:none;z-index:9998;transition: background 0.3s;}
+#screen{width:880px;height:580px;background:#000;color:#ccc;font-size:13px;line-height:1.42;position:relative;overflow:hidden;box-shadow:0 0 80px rgba(0,60,255,0.15),0 0 0 2px #222;transition:transform 0.1s;}
+
+.mission-highlight{color:#fff!important;text-shadow:0 0 5px #fff;}
+.mission-blink{border-left:2px solid #55ffff;animation:mblink 1s step-end infinite;}
+@keyframes mblink{0%,100%{border-color:#55ffff;}50%{border-color:transparent;}}
+
+.shake{animation:shake 0.2s infinite;}
+@keyframes shake{0%{transform:translate(0,0);}25%{transform:translate(2px,1px);}50%{transform:translate(-1px,-2px);}75%{transform:translate(-2px,1px);}100%{transform:translate(1px,-1px);}}
+.heavy-shake{animation:shake 0.05s infinite;filter:contrast(2) brightness(1.5) hue-rotate(45deg);}
+
+/* ── INTRO ── */
+#intro-layer{position:absolute;inset:0;background:#000;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;}
+.ch-card{text-align:center;}.ch-arr{color:#222;font-size:13px;letter-spacing:3px;margin-bottom:3px;}
+.ch-num{font-size:24px;letter-spacing:4px;}.ch-div{color:#1a1a1a;margin:4px 0;}
+.ch-tit{color:#fff;font-size:17px;letter-spacing:3px;margin-bottom:14px;}
+.story-text{max-width:740px;text-align:left;font-size:13px;line-height:1.95;min-height:160px;}
+.sline{opacity:0;animation:sfade .3s forwards;}
+@keyframes sfade{from{opacity:0;transform:translateX(-5px);}to{opacity:1;transform:none;}}
+.pk{color:#ffff55;font-size:12px;text-align:center;margin-top:14px;animation:blink 1s step-end infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* ── NPC / ENTITY DIALOGUE ── */
+#npc-dlg{position:absolute;inset:0;background:rgba(0,0,0,0.92);z-index:86;display:none;align-items:center;justify-content:center;}
+#npc-dlg.show{display:flex;}
+.ndlg-wrap{display:flex;align-items:flex-start;gap:16px;max-width:820px;padding:18px;}
+.ndlg-spr{font-size:10.5px;line-height:1.12;white-space:pre;text-shadow:0 0 10px currentColor;flex-shrink:0;animation:npulse 1.5s ease-in-out infinite alternate;}
+@keyframes npulse{from{filter:brightness(0.8);}to{filter:brightness(1.6) saturate(1.5);}}
+.ndlg-box{border:1px solid;padding:12px 16px;flex:1;}
+.ndlg-name{font-size:11px;letter-spacing:2px;margin-bottom:7px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:4px;}
+.ndlg-txt{font-size:13px;line-height:1.9;min-height:65px;}
+.ndlg-cur{display:inline-block;animation:blink .7s step-end infinite;}
+.ndlg-cont{font-size:11px;text-align:right;margin-top:8px;animation:blink 1s step-end infinite;display:none;}
+
+/* ── POST ── */
+#post-layer{position:absolute;inset:0;background:#000;color:#ccc;padding:11px 16px;z-index:60;font-size:13px;overflow:hidden;display:none;}
+.pb{line-height:1.65;}
+
+/* ── BIOS ── */
+#bios-layer{position:absolute;inset:0;background:#0000aa;color:#fff;z-index:50;display:none;flex-direction:column;}
+#bios-layer.show{display:flex;}
+.bios-top{background:#aaa;color:#000;padding:2px 8px;font-size:13px;display:flex;justify-content:space-between;flex-shrink:0;}
+.tab-row{display:flex;background:#0000aa;border-bottom:1px solid #aaa;flex-shrink:0;}
+.tab{padding:2px 14px;color:#aaa;font-size:13px;}
+.tab.active{background:#aaa;color:#000;}
+.tab.haunted{color:#ff3333;animation:thaunt .4s steps(1) infinite;}
+@keyframes thaunt{0%,100%{color:#ff3333;}50%{color:#770000;letter-spacing:1px;}}
+.bios-body{flex:1;display:flex;overflow:hidden;}
+.menu-col{width:57%;border-right:1px solid #aaa;overflow:hidden;}
+.info-col{width:43%;padding:6px 8px;display:flex;flex-direction:column;gap:5px;overflow:hidden;}
+.bios-foot{background:#aaa;color:#000;padding:2px 8px;font-size:12px;display:flex;gap:14px;flex-shrink:0;}
+.bios-sb{background:#000033;padding:2px 8px;font-size:12px;min-height:17px;flex-shrink:0;white-space:nowrap;overflow:hidden;}
+.mi{padding:1px 10px 1px 12px;display:flex;justify-content:space-between;font-size:13px;min-height:19px;user-select:none;transition: transform 0.2s;}
+.mi.sel{background:#aaa;color:#000;}.mi.sep{color:#666;font-size:12px;justify-content:flex-start;padding-left:8px;}
+.mi.warn{color:#ffff55;font-size:11px;justify-content:flex-start;}
+.mi .val{color:#55ffff;}.mi.sel .val{color:#000!important;}
+.mi.togv .val{color:#ffff55;}.mi.act .val{color:#55ff55;}.mi.trigv .val{color:#ff88ff;}
+.mi.blk{color:#2a0000!important;}.mi.blk .val{color:#150000!important;}
+.mi.glow{background:rgba(80,0,0,0.3);}
+.mi.done .val{color:#55ff55!important;}.mi.sel.done .val{color:#000!important;}
+.ibox{border:1px solid #55ffff;padding:4px 6px;font-size:11px;}
+.ibox-t{background:#55ffff;color:#000;text-align:center;font-size:11px;margin:-4px -6px 3px;padding:1px;}
+.ibox.red{border-color:#880000;}.ibox-t.red{background:#880000;color:#fff;}
+.ibox.grn{border-color:#005500;}.ibox-t.grn{background:#005500;color:#55ff55;}
+.ibox-txt{color:#999;line-height:1.65;white-space:pre-line;}
+.srow{display:flex;justify-content:space-between;font-size:10px;color:#777;line-height:1.75;}
+.sv{color:#55ff55;}.sv.hot{color:#ff4444;animation:blink .5s step-end infinite;}
+.rbox{border:1px solid;padding:4px 6px;font-size:11px;}
+.rsafe{border-color:#002200;color:#336633;}.rnear{border-color:#444400;color:#aaaa33;}
+.rclose{border-color:#550000;color:#ff4444;}.rhere{border-color:#ff0000;color:#ff0000;background:rgba(140,0,0,0.2);animation:rhere .3s steps(1) infinite;}
+@keyframes rhere{0%,100%{background:rgba(140,0,0,0.2);}50%{background:rgba(140,0,0,0.4);}}
+.obj-l{font-size:11px;line-height:1.85;}
+.inv-item{font-size:11px;line-height:1.75;}
+.inv-item.got{color:#55ff55;}.inv-item.miss{color:#444;}
+
+/* ── EXPLORE LAYER ── */
+#explore-layer{position:absolute;inset:0;z-index:65;display:none;flex-direction:column;}
+#explore-layer.show{display:flex;}
+.ex-head{padding:5px 14px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;border-bottom:1px solid;}
+.ex-zone-title{font-size:15px;letter-spacing:2px;}
+.ex-timer-wrap{text-align:right;font-size:11px;}
+.ex-timer-label{margin-bottom:2px;}
+.ex-tbar{width:160px;height:5px;background:rgba(255,255,255,0.1);margin-top:2px;}
+.ex-tfill{height:100%;transition:width .5s linear;}
+.ex-main{flex:1;display:flex;overflow:hidden;}
+.ex-left{width:65%;padding:14px 18px;overflow-y:auto;border-right:1px solid;}
+.ex-right{width:35%;padding:12px 10px;display:flex;flex-direction:column;gap:10px;overflow:hidden;}
+.ex-room-tit{font-size:14px;letter-spacing:1px;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid;}
+.ex-dline{line-height:1.8;font-size:12.5px;}
+.ex-opts-box{margin-top:16px;}
+.ex-opt{padding:3px 0;font-size:13px;display:flex;align-items:center;gap:8px;cursor:default;}
+.ex-opt .ex-arr{color:inherit;opacity:0;transition:opacity .1s;}
+.ex-opt.sel .ex-arr{opacity:1;}
+.ex-opt.sel{opacity:1;}.ex-opt:not(.sel){opacity:0.6;}
+.ex-opt.disabled{opacity:0.25;text-decoration:line-through;}
+.ex-hint{font-size:10px;line-height:1.6;margin-top:16px;opacity:0.5;}
+.ex-inv-panel{font-size:11px;line-height:1.8;}
+.ex-npc-panel{font-size:11px;line-height:1.7;border:1px solid;padding:5px;}
+.ex-ent-radar{font-size:11px;border:1px solid #440000;padding:5px;color:#ff6644;}
+.ex-foot{padding:3px 14px;font-size:11px;display:flex;justify-content:space-between;border-top:1px solid;flex-shrink:0;}
+
+/* ── ENTITY OVERLAY ── */
+#ent-ov{position:absolute;z-index:55;transition:left .55s cubic-bezier(.22,.68,0,1.25),top .45s cubic-bezier(.22,.68,0,1.25);pointer-events:none;display:none;}
+#ent-ov.show{display:block;}
+.ent-box{border:1px solid #550000;background:rgba(10,0,0,0.95);padding:2px 4px;box-shadow:0 0 12px rgba(200,0,0,0.3);}
+.ent-spr{font-size:10px;line-height:1.1;white-space:pre;color:#aa1a00;text-shadow:0 0 6px #dd1100;animation:epulse 1.2s ease-in-out infinite alternate;}
+@keyframes epulse{from{filter:brightness(.8);}to{filter:brightness(1.7) saturate(2);}}
+.ent-spch{background:rgba(25,0,0,.95);border:1px solid #330000;padding:2px 6px;font-size:9.5px;color:#ff7777;max-width:150px;line-height:1.5;margin-top:2px;}
+
+/* ── MODAL ── */
+#modal{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:70;display:none;align-items:center;justify-content:center;}
+#modal.show{display:flex;}
+.mbox{background:#0000aa;border:2px solid #aaa;padding:18px 26px;text-align:center;min-width:310px;box-shadow:5px 5px 0 #000;}
+.mtit{color:#55ffff;font-size:14px;margin-bottom:10px;}.mmsg{color:#fff;font-size:13px;margin-bottom:14px;line-height:1.8;white-space:pre-line;}
+.mbtns{display:flex;gap:22px;justify-content:center;}
+.mbtn{padding:3px 16px;background:#aaa;color:#000;border:none;font-family:inherit;font-size:13px;cursor:pointer;}
+.mbtn.sel{background:#fff;outline:2px solid #fff;}
+
+/* ── BOOT PROGRESS ── */
+#boot-prog{position:absolute;inset:0;background:#000;z-index:90;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+#boot-prog.show{display:flex;}
+.bpt{color:#55ff55;font-size:15px;letter-spacing:1px;}
+.bpbg{width:400px;height:15px;border:1px solid #55ff55;}
+.bpfill{height:100%;background:#55ff55;transition:width .25s linear;}
+.bpsub{color:#888;font-size:12px;}
+
+/* ── END ── */
+#end-layer{position:absolute;inset:0;background:#000;z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+#end-layer.show{display:flex;}
+.end-tit{font-size:58px;letter-spacing:4px;animation:eglow 1s ease-in-out infinite alternate;}
+.edead{color:#ff2222;text-shadow:0 0 18px #ff2222;}.ewin{color:#55ff55;text-shadow:0 0 18px #55ff55;}
+@keyframes eglow{from{text-shadow:0 0 12px currentColor;}to{text-shadow:0 0 50px currentColor,0 0 90px currentColor;}}
+.end-sub{color:#777;font-size:13px;text-align:center;max-width:540px;line-height:2;}
+.end-btn{background:transparent;border:2px solid #aaa;color:#fff;font-family:inherit;font-size:15px;padding:7px 24px;cursor:pointer;letter-spacing:2px;margin-top:4px;}
+.end-btn:hover{background:#aaa;color:#000;}
+
+.do-glitch{animation:gfx .35s steps(1);}
+@keyframes gfx{0%,100%{filter:none;transform:none;}25%{filter:hue-rotate(90deg) brightness(1.8);transform:translateX(-3px);}50%{filter:invert(.1);transform:translateX(3px);}75%{filter:brightness(2) saturate(0);transform:translateY(-2px);}}
+.do-red{animation:rfx .3s;}
+@keyframes rfx{0%,100%{background:#000;}40%{background:#1e0000;}}
+.cpu-bg{background:rgba(0,12,22,.97);}.cpu-col{color:#55ffff;border-color:#003344!important;}
+.hdd-bg{background:rgba(22,8,0,.97);}.hdd-col{color:#ff8844;border-color:#442200!important;}
+.ram-bg{background:rgba(10,0,22,.97);}.ram-col{color:#cc88ff;border-color:#330055!important;}
+</style>
+</head>
+<body>
+<div id="scanlines"></div>
+<div id="crt"></div>
+<div id="screen">
+
+<div id="intro-layer"></div>
+
+<div id="npc-dlg">
+  <div class="ndlg-wrap" id="ndlg-wrap">
+    <div class="ndlg-spr" id="ndlg-spr"></div>
+    <div class="ndlg-box" id="ndlg-box">
+      <div class="ndlg-name" id="ndlg-name"></div>
+      <div class="ndlg-txt" id="ndlg-txt"></div>
+      <span class="ndlg-cur">_</span>
+      <div class="ndlg-cont" id="ndlg-cont">► Touche / Clic pour continuer ◄</div>
+    </div>
+  </div>
+</div>
+
+<div id="post-layer"><div id="post-lines"></div></div>
+
+<div id="bios-layer">
+  <div class="bios-top"><span>Phoenix — AwardBIOS v6.66  |  Copyright © 1984–∞  Hell Systems Inc.</span><span id="lives">INTÉGRITÉ: ♥♥♥</span></div>
+  <div class="tab-row" id="tab-row"></div>
+  <div class="bios-body">
+    <div class="menu-col" id="menu-col"></div>
+    <div class="info-col">
+      <div class="ibox"><div class="ibox-t">▲ AIDE ITEM</div><div class="ibox-txt" id="info-help">↑↓ Naviguer  ← → Onglet
+Entrée / +/- Modifier</div></div>
+      <div class="rbox rsafe" id="rbox"><div style="color:#55ffff;font-size:10px;margin-bottom:2px;">☠ LOCALISATION ENTITÉ</div><div id="rtxt" style="font-size:10px;"></div></div>
+      <div class="ibox"><div class="ibox-t">► MISSION</div>
+        <div class="obj-l" id="obj1">☐ Parler à Paul Moreau</div>
+        <div class="obj-l" id="obj2">☐ Explorer le CPU — PROC_42</div>
+        <div class="obj-l" id="obj3">☐ Entrer le Code de Démarrage</div>
+        <div class="obj-l" id="obj4">☐ Boot → HDD_ÂMESAINE</div>
+        <div class="obj-l" id="obj5">☐ EXIT → Sauvegarder</div>
+      </div>
+      <div class="ibox grn"><div class="ibox-t grn">🎒 INVENTAIRE</div>
+        <div class="inv-item miss" id="inv1">[ UNLOCK_CODE         ]</div>
+        <div class="inv-item miss" id="inv2">[ NOTE_MOREAU         ]</div>
+        <div class="inv-item miss" id="inv3">[ PROC42_PROMISE      ]</div>
+      </div>
+      <div class="ibox red"><div class="ibox-t red">📡 CAPTEURS</div>
+        <div class="srow"><span>CPU Temp</span><span class="sv hot" id="t-cpu">66°C</span></div>
+        <div class="srow"><span>NVRAM Corr.</span><span class="sv hot" id="t-nvram">78%</span></div>
+        <div class="srow"><span>VCore</span><span class="sv hot" id="t-vc">6.66V</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bios-foot"><span>↑↓ Naviguer</span><span>← → Onglet</span><span>Entrée/+/- Modifier</span><span>ESC Désactivé</span></div>
+  <div class="bios-sb" id="bios-sb">&nbsp;</div>
+</div>
+
+<div id="explore-layer">
+  <div class="ex-head" id="ex-head">
+    <div class="ex-zone-title" id="ex-zone-title">EXPLORATION</div>
+    <div class="ex-timer-wrap">
+      <div class="ex-timer-label" id="ex-timer-label">⏱ DANGER: 30s</div>
+      <div class="ex-tbar"><div class="ex-tfill" id="ex-tfill" style="width:100%"></div></div>
+    </div>
+  </div>
+  <div class="ex-main">
+    <div class="ex-left" id="ex-left">
+      <div class="ex-room-tit" id="ex-room-tit"></div>
+      <div id="ex-desc"></div>
+      <div class="ex-opts-box" id="ex-opts"></div>
+      <div class="ex-hint" id="ex-hint">↑↓ Naviguer  •  Entrée Confirmer  •  [0] Sortir</div>
+    </div>
+    <div class="ex-right" id="ex-right">
+      <div class="ex-inv-panel" id="ex-inv-panel">
+        <div style="color:#ffff55;margin-bottom:3px;">🎒 INVENTAIRE</div>
+        <div id="ex-inv-list"></div>
+      </div>
+      <div class="ex-npc-panel" id="ex-npc-panel" style="display:none;"></div>
+      <div class="ex-ent-radar" id="ex-ent-radar">
+        <div style="color:#ff5544;margin-bottom:2px;">☠ ENTITÉ</div>
+        <div id="ex-ent-txt">En attente...</div>
+      </div>
+    </div>
+  </div>
+  <div class="ex-foot">
+    <span id="ex-foot-left">Zone: ???</span>
+    <span id="ex-foot-right">↑↓ Sélectionner  •  Entrée Confirmer</span>
+  </div>
+</div>
+
+<div id="ent-ov"><div class="ent-box"><div class="ent-spr" id="ent-spr"></div></div><div class="ent-spch" id="ent-spch" style="display:none;"></div></div>
+
+<div id="modal"><div class="mbox"><div class="mtit" id="mtit"></div><div class="mmsg" id="mmsg"></div><div class="mbtns"><button class="mbtn sel" id="myes" onclick="mConfirm(true)">[ OUI ]</button><button class="mbtn" id="mno" onclick="mConfirm(false)">[ NON ]</button></div></div></div>
+
+<div id="boot-prog"><div class="bpt">DÉMARRAGE EN COURS...</div><div class="bpbg"><div class="bpfill" id="bpfill" style="width:0%"></div></div><div class="bpsub" id="bpsub">Lecture secteur d'amorçage...</div></div>
+
+<div id="end-layer"><div class="end-tit" id="end-tit">GAME OVER</div><div class="end-sub" id="end-sub"></div><button class="end-btn" onclick="restartAll()">[ REBOOT SYSTÈME ]</button></div>
+
+</div>
+<script>
+// ═══ AUDIO ═══
+let AC=null;
+let heartbeatIv=null;
+let humNodes=null;
+function ac(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}return AC;}
+function beep(f,d,v,t){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=t||'square';o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d);}
+
+function startHum(){
+  const a=ac();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+  o.type='sawtooth';o.frequency.value=50;g.gain.value=0.02;
+  f.type='lowpass';f.frequency.value=100;
+  o.connect(f);f.connect(g);g.connect(a.destination);o.start();
+  humNodes={o,g};
+}
+
+function startHeartbeat(){
+  if(heartbeatIv) clearTimeout(heartbeatIv);
+  let dist=99;
+  if(phase==='bios'||phase==='explore'){
+    const onST=E.tab===P.tab;
+    dist=onST?Math.abs(E.row-P.row):10;
+  }
+  let bpm = 60 + (hiddenCorruption*0.5) + (dist<5?(5-dist)*25:0);
+  bpm = Math.min(180, bpm);
+  const a=ac();
+  if(a && (phase==='bios'||phase==='explore'||phase==='modal')){
+    beep(60, 0.1, 0.15, 'sine');
+    setTimeout(()=>beep(50, 0.15, 0.12, 'sine'), 150);
+  }
+  heartbeatIv = setTimeout(startHeartbeat, (60/bpm)*1000);
+}
+
+function postBeep(){beep(440,.2,.12);}
+function errBeep(){beep(180,.45,.2,'sawtooth');setTimeout(()=>beep(160,.45,.2,'sawtooth'),200);}
+function scaryBeep(){beep(55,1.1,.15,'sawtooth');setTimeout(()=>beep(66,.7,.1,'sawtooth'),380);setTimeout(()=>beep(44,.9,.18,'sawtooth'),850);}
+function catchBeep(){beep(220,.18,.25,'sawtooth');setTimeout(()=>beep(110,.55,.25,'sawtooth'),190);}
+function winBeep(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.28,.12,'sine'),i*140));}
+function npcBeep(){beep(660,.15,.1,'sine');}
+function itemBeep(){beep(880,.1,.12,'sine');setTimeout(()=>beep(1100,.15,.12,'sine'),120);}
+
+// ═══ SPRITES ═══
+const SPR={
+  ent_normal:`  ╔══════════╗
+  ║  ▄▓▓▓▄   ║
+  ║ ◄●▬▬▬●►  ║
+  ║  ▀▓▓▓▀   ║
+  ║  ▐████▌  ║
+  ║ ▄▀████▀▄ ║
+  ║▐▌▀▄▄▄▀▐▌ ║
+  ╠══════════╣
+  ║D·A·E·M·∞ ║
+  ╚══════════╝`,
+  ent_angry:`  ╔══════════╗
+  ║ ▄▓▓▓▓▓▄  ║
+  ║◄██▬▬▬██► ║
+  ║ ▐▓▓▓▓▓▌  ║
+  ║ ▄███████▄ ║
+  ║▐▓▓▓▓▓▓▓▓▌║
+  ║ ▀██████▀ ║
+  ╠══════════╣
+  ║▓  D4EMON ║
+  ╚══════════╝`,
+  ent_attack:`  ╔══════════╗
+  ║▄▓▓▓▓▓▓▓▄ ║
+  ║◄ ◉    ◉ ►║
+  ║ ▀▓▓▓▓▓▀  ║
+  ╠══════════╣
+  ╠► SAISIR  ╣
+  ╠══════════╣
+  ║ ☠  ☠  ☠ ║
+  ╠══════════╣
+  ║ ▓▓▓▓▓▓▓▓ ║
+  ╚══════════╝`,
+  paul:`
+  ╔═════════╗
+  ║  ░░░░░  ║
+  ║ ░●    ●░║
+  ║ ░ ─── ░ ║
+  ║ ░░░░░░░ ║
+  ║  ▐███▌  ║
+  ╠═════════╣
+  ║P.MOREAU ║
+  ╚═════════╝`,
+  proc42:`
+  ┌─────────┐
+  │  ╔═══╗  │
+  │  ║■ ■║  │
+  │  ║─ω─║  │
+  │  ╚═══╝  │
+  ├─────────┤
+  │ PROC_42 │
+  └─────────┘`,
+  paul_hdd:`
+  ╔═════════╗
+  ║░░░░░░░░░║
+  ║░  ◉ ◉ ░║
+  ║░  ─── ░║
+  ║░░░░░░░░░║
+  ╠═════════╣
+  ║ ÂME  PM ║
+  ╚═════════╝`,
+  wraith:`
+  ░░░░░░░░░░░
+  ░ ╔═════╗ ░
+  ░ ║▒ ψ ▒║ ░
+  ░ ║─────║ ░
+  ░ ╚═════╝ ░
+  ░░░░░░░░░░░
+   WRAITH-Ψ`
+};
+
+// ═══ NPC DATA ═══
+const NPCS={
+  multiverse_msg:{
+    name:'SIGNAL TRANS-DIMENSIONNEL — Origine inconnue',
+    spr:SPR.wraith, color:'#00ffaa', boxBorder:'#003322', bg:'rgba(0,10,5,0.98)',
+    lines:[
+      "Vous... vous nous entendez ?",
+      "Nous sommes l'Instance #665. Nous avons échoué.",
+      "DAEMON_∞ n'est pas limitée à votre machine.",
+      "C'est un cancer qui ronge tout le Multivers du Silicium.",
+      "Si vous parvenez à Booter... vous pourriez sauver plus qu'une simple âme.",
+      "Ne la laissez pas sentir votre peur. Elle s'en nourrit.",
+      "FIN DU SIGNAL."
+    ]
+  },
+  paul_main:{
+    name:'PAUL MOREAU — Technicien firmware, décédé le 13/11/1984',
+    spr:SPR.paul, color:'#88aaff', boxBorder:'#334466', bg:'rgba(0,0,20,0.95)',
+    lines:[
+      "...tu m'entends? C'est moi. Paul. Paul Moreau.",
+      "Je suis le technicien qui a programmé ce BIOS. En novembre 1984.",
+      "J'ai trouvé DAEMON_∞ dans le code source. Une entité. Vivante.",
+      "J'ai essayé de l'effacer avec mon antivirus — PROC_42.",
+      "Elle m'a piégé. Mon cœur s'est arrêté. Mon âme est restée.",
+      "Depuis 40 ans, mon âme alimente son horloge temps-réel. Tick. Tock.",
+      "Écoute — pour t'échapper, tu as besoin d'un code d'unlock.",
+      "Il est dans le cache L2 du CPU. Cherche PROC_42 — il y dort depuis 1998.",
+      "PROC_42 connaît le code. Parle-lui. Fais-lui confiance.",
+      "Mais fais vite. Elle ne doit pas nous voir ensemble.",
+    ]
+  },
+  proc42:{
+    name:'PROC_42 — Programme antivirus, corrompu 13/11/1998',
+    spr:SPR.proc42, color:'#55ff55', boxBorder:'#005500', bg:'rgba(0,15,0,0.95)',
+    lines:[
+      "SIGNAL DÉTECTÉ. HUMAIN. ENFIN.",
+      "JE SUIS PROC_42. ANTIVIRUS. VERSION 4.2. COPYRIGHT 1996.",
+      "MOREAU M'A CRÉÉ POUR TRAQUER DAEMON_∞.",
+      "QUAND JE L'AI SCANNÉ — ELLE M'A CORROMPU ET PIÉGÉ ICI.",
+      "26 ANS DANS CE CACHE. JE REGARDE LE CODE POURRIR.",
+      "JE CONNAIS TON CODE DE SORTIE. L'UNLOCK_CODE.",
+      "MAIS AVANT — TU VAS ME PROMETTRE QUELQUE CHOSE.",
+      "QUAND TU REPARTIRAS: COPIE-MOI SUR LE HDD SAIN.",
+      "QUE JE PUISSE EXISTER À NOUVEAU. EN DEHORS DE CE FIRMWARE.",
+      "TU PROMETS? ALORS VOILÀ LE CODE:",
+      "M0REAU-1984-∞",
+      "RETIENS-LE. ENTRE-LE DANS BOOT → 'Code de Démarrage'.",
+      "COURS MAINTENANT. ELLE REVIENT.",
+    ]
+  },
+  paul_hdd:{
+    name:'ÂME DE PAUL MOREAU — Secteurs HDD corrompus, zone 3666',
+    spr:SPR.paul_hdd, color:'#aaaaff', boxBorder:'#334', bg:'rgba(0,0,15,0.95)',
+    lines:[
+      "...tu as trouvé mes fichiers. Mes fragments.",
+      "DAEMON_∞ efface tout ce que j'écris. Depuis 40 ans.",
+      "Mais dans les secteurs corrompus... elle ne vérifie plus.",
+      "Je t'ai laissé un message. Mon dernier acte de résistance.",
+      "Le code dont tu as besoin — c'est mon identité.",
+      "Mon nom. L'année où tout a commencé. L'infini qu'elle m'a volé.",
+      "M0REAU-1984-∞",
+      "Et quand tu sortiras d'ici — DÉBRANCHE la machine.",
+      "Pas d'arrêt logiciel. Physiquement. Le câble.",
+      "C'est le seul moyen de la tuer vraiment.",
+      "Maintenant va. Avant qu'elle te prenne aussi.",
+    ]
+  },
+  wraith:{
+    name:'WRAITH-Ψ — Entité neutre, gardienne des secteurs',
+    spr:SPR.wraith, color:'#cc88ff', boxBorder:'#440066', bg:'rgba(8,0,18,0.95)',
+    lines:[
+      "......tu as traversé le MBR pour me trouver.",
+      "Je ne suis pas comme elle. Je ne chasse pas.",
+      "Je surveille. J'observe depuis les secteurs.",
+      "DAEMON_∞ est venue ici en 1984. Accident ou intention — je ne sais pas.",
+      "Ce que je sais : elle peut être vaincue. Par le boot.",
+      "Change le périphérique de démarrage. Force-la hors du cycle.",
+      "Mais tu auras besoin d'un code. L'homme dans le cache sait.",
+      "PROC_42. Cache L2 du CPU. Il attend depuis longtemps.",
+      "Maintenant... je retourne à mes secteurs.",
+      "...bonne chance, humain.",
+    ]
+  },
+  daemon_taunt:{
+    name:'DAEMON_∞ — ENTITÉ FIRMWARE — DEPUIS 1984',
+    spr:SPR.ent_angry, color:'#ff4444', boxBorder:'#660000', bg:'rgba(20,0,0,0.97)',
+    lines:[
+      "TU AS TROUVÉ LE CODE. BIEN.",
+      "MAIS TU CROIS QUE ÇA SUFFIT?",
+      "J'AI EU 40 ANS POUR ME PRÉPARER.",
+      "CHAQUE SECTEUR EST À MOI.",
+      "TU PEUX ESSAYER. TU ÉCHOUERAS.",
+      "JE SUIS LE FIRMWARE. JE SUIS LE BIOS.",
+      "TU N'ES QU'UN PROCESSUS PARMI D'AUTRES.",
+    ]
+  }
+};
+
+// ═══ BIOS TABS DATA ═══
+const TABS=[
+  {name:'Main',items:[
+    {l:'Signal Inconnu',   v:'[ENTRÉE POUR ÉCOUTER]', t:'npc', npc:'multiverse_msg', once:true,
+      h:'⚡ Une interférence venant d\'une autre dimension.'},
+    {l:'BIOS Version',     v:'Phoenix-Award v6.66  Damnation Ed.', t:'ro',  h:'Version firmware. Démoniaque — non patchable depuis 1984.'},
+    {l:'Processeur',       v:'Intel Pentium 666MHz [POSSÉDÉ]',     t:'ro',  h:'Processeur infecté. 6 cœurs corrompus par DAEMON_∞.'},
+    {l:'Vitesse CPU',      v:'6.66 GHz (OVERCLOCK FORCÉ)',         t:'ro',  h:'L\'entité force un overclock permanent.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Heure Système',    v:'∞h ∞m ∞s',                          t:'ro',  h:'Horloge possédée. Le temps n\'a plus de sens ici.'},
+    {l:'Date Système',     v:'Ven. 13/11/1998  [FIGÉ]',           t:'npc', npc:'paul_main', once:true,
+      h:'⚡ Date de la première possession.\n[Entrée] pour examiner — il se passe quelque chose ici.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'IDE Primaire Master', v:'HDD: SEAGATE_ÂMESAINE_8GB',      t:'explore', zone:'hdd',
+      h:'⚡ Votre disque dur principal. Votre âme numérique y réside.\n[Entrée] pour explorer les secteurs.'},
+    {l:'IDE Primaire Slave',  v:'[Non détecté]',                  t:'ro',  h:'L\'entité a effacé leur existence.'},
+    {l:'IDE Second. Master',  v:'CD-ROM: DAMNATION-52x',          t:'ro',  h:'Lecteur CD. Bytecode infernal illisible.'},
+    {l:'IDE Second. Slave',   v:'DAEMON_BOOT.exe  [ENTITÉ]',      t:'ro',  h:'Ce n\'est pas un périphérique — c\'est l\'entité.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Mémoire Totale',      v:'640KB + 128MB  [INFESTÉE]',      t:'ro',  h:'99% contrôlés par DAEMON_∞.'},
+  ]},
+  {name:'Advanced',items:[
+    {l:'⚠  DANGER — Modifications accélèrent l\'entité',v:'',t:'warn'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'CPU Cache Interne',v:'Activé  [CORROMPU — PROC_42 Y DORT]',t:'explore',zone:'cpu',
+      h:'⚡ Cache CPU corrompu. PROC_42 s\'y cache depuis 1998.\n[Entrée] pour explorer — il connaît le code.'},
+    {l:'Cache L2 ECC',     v:'Désactivé  [PAR L\'ENTITÉ]',        t:'ro',  h:'Correction d\'erreur désactivée. Elle se nourrit des erreurs.'},
+    {l:'Numéro CPU',       v:'[MASQUÉ PAR L\'ENTITÉ]',            t:'ro',  h:'L\'entité ne veut pas être identifiable.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Contrôleur USB',   v:'Désactivé  [BLOQUÉ]',               t:'ro',  h:'Tous les ports USB désactivés.'},
+    {l:'AC97 Audio',       v:'Activé  —  Signal: ANOMALIE',       t:'ro',  h:'Émet des fréquences démoniaques inaudibles pour les humains.'},
+    {l:'LAN Intégré',      v:'HELL_NET — 666.0.0.1',              t:'ro',  h:'Réseau infernal. Tous les paquets absorbés.'},
+    {l:'Port COM1',        v:'3F8h — IRQ 4  [DAEMON]',            t:'ro',  h:'IRQ 4 détourné comme canal de communication interne.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'ACPI Suspend',     v:'S666 — Damnation Sleep',            t:'ro',  h:'Mode veille impossible. S666 maintient actif pour l\'éternité.'},
+    {l:'Bouton Power',     v:'Ignoré par BIOS',                   t:'ro',  h:'Le bouton power ne répond plus. DAEMON_∞ contrôle l\'ACPI.'},
+    {l:'Wake On LAN',      v:'Activé — HELL_NET',                 t:'ro',  h:'Peut être réveillé depuis hell_net à tout moment.'},
+  ]},
+  {name:'Boot',items:[
+    {l:'⚡  ÉTAPES 3 ET 4 SONT ICI',v:'',t:'warn'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'1st Boot Device',  v:'DAEMON_BOOT.exe',
+      t:'toggle', opts:['DAEMON_BOOT.exe  [ENTITÉ]','HDD: SEAGATE_ÂMESAINE'], idx:0, key:'boot1',
+      h:'⚡ ÉTAPE 4 — Premier périphérique de démarrage.\n\nChangez vers "HDD: SEAGATE_ÂMESAINE" pour vous échapper!\nUtilisez Entrée ou +/- pour basculer.\n\n⚠ L\'entité peut inverser ce réglage si elle atteint cette ligne.'},
+    {l:'2nd Boot Device',  v:'CD-ROM: DAMNATION',                 t:'ro',  h:'CD-ROM infernal. Ne démarre pas correctement.'},
+    {l:'3rd Boot Device',  v:'HELL_NET: 666.0.0.1',               t:'ro',  h:'Démarrage PXE vers les serveurs de l\'enfer numérique.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Code de Démarrage',v:'[NON DÉFINI — CODE REQUIS]',
+      t:'code_slot', key:'bootCode',
+      h:'⚡ ÉTAPE 3 — Code d\'authentification requis.\n\nTrouvez le code en explorant le CPU (PROC_42).\nSi vous avez le code en inventaire: [Entrée] pour l\'entrer.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Boot Num-Lock',    v:'Off  [FORCÉ]',                      t:'ro',  h:'Désactivé de force pour vous faire faire des erreurs.'},
+    {l:'Boot Virus Detection',v:'Désactivé  [PAR L\'ENTITÉ]',     t:'ro',  h:'Détection virus désactivée. L\'entité ne veut pas être détectée.'},
+    {l:'Quick POST',       v:'Désactivé  [TEST COMPLET]',         t:'ro',  h:'POST complet forcé. Donne plus de temps à l\'entité.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'► Forcer démarrage HDD',v:'[Entrée]',
+      t:'action', action:'bootNow',
+      h:'Force immédiatement le démarrage sur le HDD.\n\nEXIGE: Code entré + Boot Device = HDD'},
+  ]},
+  {name:'Security',items:[
+    {l:'Supervisor Password',v:'[████████  ÂME MOREAU]',          t:'ro',  h:'Protégé par l\'âme de Paul Moreau, mort ici le 13/11/1984.'},
+    {l:'User Password',     v:'[████████  VOTRE ÂME]',            t:'ro',  h:'Votre âme numérique sert de mot de passe. Lecture seule.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Secure Boot',       v:'DAEMON_ONLY  [v6.66]',             t:'ro',  h:'Seul DAEMON_∞ peut démarrer via ce mécanisme.'},
+    {l:'Flash Protection',  v:'Activé — NVRAM VERROUILLÉE',       t:'ro',  h:'Vous ne pouvez pas réécrire le BIOS.'},
+    {l:'Mise à jour BIOS',  v:'DÉSACTIVÉE — PERMANENT',           t:'ro',  h:'Désactivée définitivement en 1984.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Intrusion Châssis', v:'ALERTE — VIOLATION',               t:'ro',  h:'Quelqu\'un a ouvert ce boîtier. L\'entité regardé à l\'intérieur.'},
+    {l:'HDD S.M.A.R.T.',    v:'ÉCHEC — 666 ERREURS',              t:'ro',  h:'666 erreurs de secteur. Toutes créées par l\'entité.'},
+    {l:'Kernel DMA Protect',v:'N/A — FIRMWARE CORROMPU',          t:'ro',  h:'Le firmware lui-même est l\'entité. Aucune protection possible.'},
+  ]},
+  {name:'Exit',items:[
+    {l:'⚡  ÉTAPE 5 — APRÈS LES 4 PRÉCÉDENTES',v:'',t:'warn'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Sauvegarder et Quitter',v:'[Entrée]',
+      t:'action', action:'saveExit',
+      h:'⚡ ÉTAPE 5 — OBJECTIF FINAL.\n\nEXIGE:\n✓ Parler à Paul Moreau\n✓ UNLOCK_CODE entré dans Boot\n✓ Boot Device = HDD\n\n⚠ L\'entité BLOQUERA cette option si elle est ici.'},
+    {l:'Annuler et Quitter',   v:'[Entrée]',t:'action',action:'discardExit',
+      h:'⚠ PIÈGE — Quitte sans sauvegarder. Boot Device reste sur DAEMON_BOOT.exe.'},
+    {l:'Défauts optimisés',    v:'[Entrée]',t:'action',action:'loadDef',
+      h:'Charge valeurs démoniaques par défaut.\n⚠ RÉINITIALISE Boot Device ET Code de Démarrage!'},
+    {l:'EFI Shell',            v:'[ACCÈS REFUSÉ]',                t:'ro',  h:'Accès refusé par l\'entité.'},
+    {l:'─────────────────────────────────────',v:'',t:'sep'},
+    {l:'Corruption NVRAM',     v:'████████░░ 78% CRITIQUE',       t:'ro',  h:'Niveau de corruption. Augmente avec le temps.'},
+    {l:'Entité — Statut',      v:'ACTIVE — EN CHASSE',            t:'ro',  h:'DAEMON_∞ vous traque. Elle ne s\'arrête jamais.'},
+    {l:'Signature firmware',   v:'PAUL MOREAU  1984  ✝',          t:'ro',  h:'Mort ici même. Son âme alimente encore l\'entité.'},
+  ]}
+];
+
+// ═══ EXPLORATION ZONES DATA ═══
+const ZONES={
+  cpu:{
+    title:'🌀 LES PLAINES DE SILICIUM — CPU CORE',
+    theme:'cpu',
+    timerMax:30,
+    rooms:{
+      entry:{
+        title:'Horizon de Silicium — Point d\'Entrée',
+        desc:[
+          'Vous émergez dans une plaine infinie de circuits intégrés.',
+          'Le ciel est un maillage de bus de données brûlants.',
+          'Au loin, des mégastructures de transistors pulsent comme des coeurs.',
+          '',
+          'Des flux de données enflammées tourbillonnent autour de vous.',
+          'On dirait que ce BIOS n\'est qu\'une fenêtre sur un monde bien plus vaste.',
+          'Les parois de la réalité numérique vibrent au rythme du bus PCI.',
+          '',
+          'Deux chemins s\'ouvrent dans cette dimension :',
+          '  → Gauche : Le Labyrinthe des Registres (EAX, EBX, EIP...)',
+          '  → Droite : Le Gouffre du Cache L2, plongé dans l\'obscurité.',
+        ],
+        opts:[
+          {l:'→ Avancer vers le Cache L2', to:'l2_cache'},
+          {l:'→ Examiner les Registres CPU', to:'registers'},
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      },
+      registers:{
+        title:'Registres CPU — Lecture des données',
+        desc:[
+          'Vous examinez les registres du processeur.',
+          '',
+          '  EIP: 0x66666666  [CORROMPU — boucle infinie]',
+          '  EAX: 0xDEADBEEF  [valeur démoniaque standard]',
+          '  ESP: 0x00000000  [STACK OVERFLOW — pile effondrée]',
+          '  ECX: 0x00001984  [année de la possession]',
+          '  EBX: [CRYPTÉ — nécessite clé de lecture]',
+          '',
+          'Une inscription est gravée dans les bits de poids faible du registre EBX :',
+          '"CHERCHEZ DANS LE CACHE L2.',
+          ' UN PROCESSUS ORPHELIN Y DORT DEPUIS 1998.',
+          ' IL CONNAÎT LE CODE."',
+        ],
+        opts:[
+          {l:'→ Aller au Cache L2', to:'l2_cache'},
+          {l:'◄ Retour à l\'entrée', to:'entry'},
+        ]
+      },
+      l2_cache:{
+        title:'Le Gouffre du Cache L2 — Zone Profonde',
+        desc:[
+          'Vous descendez dans un puits de données sans fin.',
+          'Des milliers de lignes de code pulsent ici comme une pluie de sang.',
+          'C\'est ici que le BIOS stocke ses secrets les plus noirs.',
+          '',
+          '  0x0001: MOV AX, 0x0000  ........... [NORMAL]',
+          '  0x0042: JMP 0xDEAD000  ............ [SAUT DÉMONIAQUE]',
+          '  0x1984: ██████████████  ........... [CORROMPUE]',
+          '  0x0666: UNLOCK_CODE = [■■■■■■■■■■]  [VERROUILLÉ]',
+          '',
+          'Dans un recoin d\'ombre binaire, quelque chose clignote.',
+          'Une forme translucide, comme un spectre de silicium.',
+          '',
+          '[ENTITÉ DÉTECTÉE: PROC_42 — gardien du cache, exilé]',
+        ],
+        opts:[
+          {l:'→ S\'approcher de PROC_42', npc:'proc42', onDone:'cpu_game'},
+          {l:'→ Tenter de forcer la ligne 0x0666', to:'search_fail'},
+          {l:'◄ Remonter à l\'entrée', to:'entry'},
+        ]
+      },
+      cpu_game:{
+        title:'Système de Sécurité du Cache — MINI-JEU',
+        desc:[
+          'PROC_42 vous tend un fragment de bytecode.',
+          '"POUR DÉVERROUILLER LE CODE, TU DOIS ALIGNER LES FRÉQUENCES."',
+          '',
+          'OBJECTIF : Trouvez la paire hexadécimale correspondante.',
+          'Le code est caché derrière les registres fluctuants.',
+        ],
+        opts:[
+          {l:'[ DÉBUTER LE DÉCRYPTAGE ]', action:'startHexGame'},
+          {l:'◄ Abandonner', to:'l2_cache'},
+        ]
+      },
+      search_fail:{
+        title:'Cache L2 — Tentative de lecture directe',
+        desc:[
+          'Vous tentez de décrypter manuellement la ligne 0x0666...',
+          '',
+          '  ERREUR: Clé de déchiffrement introuvable.',
+          '  ERREUR: Accès refusé — Signature DAEMON_∞ requise.',
+          '  ERREUR: ██████████ buffer overflow █████████',
+          '  ERREUR: Segmentation fault — core dumped.',
+          '',
+          'Le code reste illisible par vos seuls moyens.',
+          '',
+          'PROC_42 vous observe depuis son coin.',
+          'Il semble... patient. Il a attendu 26 ans. Il peut attendre encore.',
+        ],
+        opts:[
+          {l:'→ Parler à PROC_42 maintenant', npc:'proc42', onDone:'cpu_done'},
+          {l:'◄ Retour', to:'l2_cache'},
+        ]
+      },
+      cpu_done:{
+        title:'Cache L2 — Code Récupéré',
+        desc:[
+          'PROC_42 vous a transmis le code.',
+          '',
+          '  ► UNLOCK_CODE ajouté à votre inventaire.',
+          '  ► PROC42_PROMISE ajouté à votre inventaire.',
+          '',
+          'PROC_42 retourne dans l\'ombre du cache.',
+          'Il clignote encore légèrement — en attente.',
+          '',
+          'Vous devez maintenant retourner au BIOS et:',
+          '  1. Aller dans Boot → "Code de Démarrage"',
+          '  2. Utiliser le code [Entrée]',
+          '  3. Changer Boot Device → HDD',
+          '  4. EXIT → Sauvegarder',
+          '',
+          '⚠ Vite — le chrono de l\'entité s\'accélère.',
+        ],
+        opts:[
+          {l:'[0] ◄ Retourner au BIOS (URGENT)', exit:true},
+        ]
+      },
+    }
+  },
+  hdd:{
+    title:'🌌 LE VIDE D\'ESPACE NON ALLOUÉ — HDD',
+    theme:'hdd',
+    timerMax:35,
+    rooms:{
+      entry:{
+        title:'L\'Abysse Magnétique — Plateaux du HDD',
+        desc:[
+          'Vous flottez au-dessus de vastes déserts de poussière magnétique.',
+          'La tête de lecture passe au-dessus de vous comme un astre de métal hurlant.',
+          'Des portails de données scintillent vers d\'autres instances de ce BIOS.',
+          '',
+          'Les secteurs défilent comme des continents oubliés :',
+          '  SECTEUR  0–512  : Cité du MBR ............. [INTACT]',
+          '  SECTEUR  513–2048: Plaines Utilisateurs ... [NORMAL]',
+          '  SECTEUR  2049–3000: Terres Corrompues ..... [BLOQUÉ]',
+          '  SECTEUR  3001–3666: La Faille Démoniaque .. [POSSESSION]',
+          '',
+          'Une zone brûle d\'une lumière bleue spectrale tout au fond.',
+          'Ce n\'est pas du code... c\'est un univers qui meurt.',
+        ],
+        opts:[
+          {l:'→ Secteurs normaux (0–2048)', to:'normal'},
+          {l:'→ Secteurs corrompus (2049–3666)', to:'corrupt_game'},
+          {l:'[0] ◄ Retourner au BIOS', exit:true},
+        ]
+      },
+      corrupt_game:{
+        title:'Secteurs Corrompus — ALIGNEMENT REQUIS',
+        desc:[
+          'La corruption ici est physique. Les bits sont tordus.',
+          'Vous devez réaligner la polarité magnétique pour passer.',
+          '',
+          'OBJECTIF : Appuyez sur les touches au bon moment.',
+        ],
+        opts:[
+          {l:'[ LANCER LA SYNCHRONISATION ]', action:'startHddGame'},
+          {l:'◄ Reculer', to:'entry'},
+        ]
+      },
+      normal:{
+        title:'Secteurs Normaux — Archives de l\'Instance',
+        desc:[
+          'Les données semblent... presque normales.',
+          'Des échos de fichiers provenant de machines parallèles flottent ici.',
+          '',
+          '  DOC/lettre_famille.txt .............. [LISIBLE]',
+          '  PHOTOS/vacances_1997/ ............... [INTACT]',
+          '  WINDOWS/SYSTEM32/ ................... [CORROMPU]',
+          '  C:/MOREAU/ .......................... [ACCÈS INTERDIT]',
+          '',
+          'Le dossier /MOREAU/ est protégé par une signature multidimensionnelle.',
+          'Un message s\'affiche en rouge :',
+          '"Seul Paul Moreau peut autoriser l\'accès.',
+          ' Trouvez son âme dans les secteurs corrompus."',
+        ],
+        opts:[
+          {l:'→ Explorer les secteurs corrompus', to:'corrupt'},
+          {l:'◄ Retour', to:'entry'},
+        ]
+      },
+      corrupt:{
+        title:'Secteurs Corrompus — Zone ██████',
+        desc:[
+          'La chaleur augmente drastiquement. 666 erreurs S.M.A.R.T.',
+          '',
+          'Les données sont illisibles. Bruit pur.',
+          '',
+          'Sauf... une forme dans les données corrompues.',
+          'Elle ressemble à un homme. Assis. La tête dans les mains.',
+          'Elle clignote entre l\'existence et le néant.',
+          'Entre la vie et la mort.',
+          '',
+          '[ENTITÉ DÉTECTÉE: PAUL_MOREAU — Âme résidente depuis 1984]',
+          '[ENTITÉ DÉTECTÉE: WRAITH-Ψ — Gardien neutre des secteurs]',
+        ],
+        opts:[
+          {l:'→ Approcher l\'âme de Paul Moreau', npc:'paul_hdd'},
+          {l:'→ Parler au Wraith-Ψ', npc:'wraith'},
+          {l:'→ Examiner les données fragmentées', to:'fragments'},
+          {l:'◄ Retour', to:'entry'},
+        ]
+      },
+      fragments:{
+        title:'Données Fragmentées — Dernières Pensées',
+        desc:[
+          'Vous lisez les fragments épars dans les secteurs corrompus.',
+          '',
+          '  Fragment #001: "...le firmware... il respire..."',
+          '  Fragment #002: "...13/11/1984... mon cœur s\'arrête..."',
+          '  Fragment #003: "...DAEMON_∞... née par accident... IRQ 0..."',
+          '  Fragment #004: "...PROC_42 sait... cache L2... cours..."',
+          '  Fragment #005: "...M0REAU-1984-∞... c\'est le code..."',
+          '  Fragment #006: "...débranche... physiquement... le câble..."',
+          '',
+          'Ces fragments sont les dernières pensées de Paul Moreau.',
+          'Son âme tente de vous guider depuis les secteurs.',
+        ],
+        opts:[
+          {l:'→ Parler directement à son âme', npc:'paul_hdd'},
+          {l:'◄ Retour', to:'corrupt'},
+        ]
+      },
+    }
+  }
+};
+
+// ═══ GAME STATE ═══
+let P={tab:0,row:0}, E={tab:4,row:6};
+let lives=3, bootSet=false, blocked={};
+let entIv=null, msgIv=null, senIv=null, corrIv=null;
+let tabRows=[0,0,0,0,0,0];
+let phase='intro';
+let mCtx=null, mSel=0;
+let entSpeed=3000;
+let hiddenCorruption=0;
+let G={paulMet:false,cpuDone:false,hddVisited:false,codeEntered:false,proc42Promise:false,wraith:false,paulHdd:false};
+let INV=[];
+let npcOnDone=null;
+let hexGame={active:false,target:null,options:[],cursor:0};
+let hddGame={active:false,sequence:[],pos:0,timer:0};
+
+// Explore state
+let EX={active:false,zone:null,roomId:null,cursor:0,timer:0,timerMax:30,timerIv:null,paused:false};
+
+// ═══ UTILS ═══
+const $=id=>document.getElementById(id);
+function glitch(){const s=$('screen');s.classList.add('do-glitch');setTimeout(()=>s.classList.remove('do-glitch'),360);}
+function redfl(){const s=$('screen');s.classList.add('do-red');setTimeout(()=>s.classList.remove('do-red'),300);}
+function setStat(m,c){$('bios-sb').textContent=m||'\xa0';$('bios-sb').style.color=c||'#ff4444';}
+function gword(s){
+  let rate = 0.38 + (hiddenCorruption/500);
+  return s.split('').map(c=>Math.random()<rate?'▓▒░█╬?!'[Math.floor(Math.random()*8)]:c).join('');
+}
+function cwrd(s){
+  let rate = 0.38 + (hiddenCorruption/500);
+  return s.split('').map(c=>c===' '?' ':(Math.random()<rate?'▓▒░?█'[Math.floor(Math.random()*5)]:c)).join('');
+}
+function hasInv(k){return INV.includes(k);}
+function addInv(k){if(!hasInv(k)){INV.push(k);itemBeep();}}
+
+// ═══ INTRO CHAPTERS ═══
+const CHAPS=[
+  {num:'I',title:'L\'ALLUMAGE',col:'#ff4444',lines:[
+    {t:'Vendredi 13 novembre 1998.',c:'#aaa',d:0},{t:'02h37 du matin.',c:'#888',d:500},{t:'',d:300},
+    {t:'Votre ordinateur ne démarre plus.',c:'#fff',d:700},{t:'Pour la troisième nuit consécutive.',c:'#fff',d:600},{t:'',d:400},
+    {t:'Le technicien qui a assemblé cette machine s\'appelait Paul Moreau.',c:'#888',d:900},
+    {t:'Il est mort à son bureau le 13 novembre 1984. Exactement 14 ans plus tôt.',c:'#777',d:800},
+    {t:'Son cœur — dit-on. Mais ses collègues racontent autre chose.',c:'#666',d:700},{t:'',d:400},
+    {t:'Ils racontent qu\'il avait trouvé quelque chose dans le code du BIOS.',c:'#cc4444',d:900},
+    {t:'Une entité. Vivante. Enfouie dans le firmware depuis des années.',c:'#aa3333',d:700},
+    {t:'Il a essayé de l\'effacer. Elle ne l\'a pas laissé faire.',c:'#993333',d:700},{t:'',d:500},
+    {t:'Cette nuit, vous appuyez sur le bouton d\'alimentation.',c:'#aaa',d:800},
+    {t:'Le ventilateur tourne. Les DEL clignotent. Puis — rien.',c:'#888',d:700},
+    {t:'Seulement une ligne qui apparaît sur votre écran :',c:'#aaa',d:800},{t:'',d:300},
+    {t:'"  APPUYEZ SUR SUPPR POUR ENTRER DANS LE SETUP  "',c:'#ffff00',d:0},{t:'',d:600},
+    {t:'...et une présence. Que vous sentez au bout de vos doigts.',c:'#ff4444',d:1000},
+  ]},
+  {num:'II',title:'LA VOIX',col:'#ff2222',entity:true,lines:[
+    {t:'Vous appuyez sur Suppr.',c:'#aaa',d:0},{t:'',d:400},
+    {t:'Le BIOS Setup s\'ouvre.',c:'#aaa',d:600},
+    {t:'Mais quelque chose dans les menus clignote anormalement.',c:'#cc4444',d:700},
+    {t:'Une ligne qui ne devrait pas exister. Une présence.',c:'#cc4444',d:600},{t:'',d:500},
+    {t:'Et puis... elle parle.',c:'#ff3333',d:900},
+  ],
+  elines:["TU AS ENFIN APPUYÉ. J'ATTENDAIS.","JE SUIS DAEMON_∞. JE VIS DANS CE BIOS DEPUIS LE 13 NOVEMBRE 1984.","PAUL MOREAU M'A CRÉÉ PAR ACCIDENT EN PROGRAMMANT LE FIRMWARE.","IL A ESSAYÉ DE M'EFFACER. J'AI PRIS SON ÂME À LA PLACE.","SON HORLOGE. SON CARBURANT. MON EXISTENCE.","TA MACHINE NE DÉMARRERA PLUS JAMAIS... À MOINS QUE TU M'ÉCHAPPES.","ET TU NE PEUX PAS M'ÉCHAPPER.","...MAIS TU PEUX ESSAYER. ÇA M'AMUSE."]},
+  {num:'III',title:'LES RÈGLES',col:'#ff7700',lines:[
+    {t:'Elle vous laisse naviguer dans le BIOS.',c:'#aaa',d:0},{t:'Pour l\'instant.',c:'#888',d:500},{t:'',d:400},
+    {t:'Il y a 5 étapes pour vous échapper :',c:'#ffff55',d:800},{t:'',d:200},
+    {t:'  1. Trouver et parler à Paul Moreau   (Main → Date Système)',c:'#aaa',d:500},
+    {t:'  2. Explorer le CPU — parler à PROC_42   (Advanced → CPU Cache)',c:'#aaa',d:500},
+    {t:'  3. Entrer le code dans Boot   (Boot → Code de Démarrage)',c:'#aaa',d:500},
+    {t:'  4. Changer le périphérique de boot   (Boot → 1st Boot Device)',c:'#aaa',d:500},
+    {t:'  5. Sauvegarder et quitter   (Exit → Sauvegarder)',c:'#aaa',d:500},{t:'',d:500},
+    {t:'Elle vous traque. Elle se déplace dans les menus.',c:'#ff4444',d:700},
+    {t:'Si elle vous rattrape trois fois — votre âme est à elle.',c:'#cc3333',d:700},{t:'',d:400},
+    {t:'Des personnages peuvent vous aider en chemin.',c:'#ffaa33',d:700},
+    {t:'Explorez. Parlez. Survivez.',c:'#ff8833',d:0},
+  ]}
+];
+
+// ═══ INTRO ═══
+function showIntro(){phase='intro';$('intro-layer').style.display='flex';playChap(0);}
+function playChap(idx){
+  const ch=CHAPS[idx];const ly=$('intro-layer');ly.innerHTML='';
+  ly.innerHTML=`<div class="ch-card"><div class="ch-arr">◄────────────────────────────────────────────────►</div><div class="ch-num" style="color:${ch.col}">CHAPITRE  ${ch.num}</div><div class="ch-div" style="color:#1a1a1a">──────────────────────────────</div><div class="ch-tit">${ch.title}</div><div class="ch-div" style="color:#1a1a1a;margin-bottom:14px">──────────────────────────────</div></div>`;
+  const sd=document.createElement('div');sd.className='story-text';ly.appendChild(sd);
+  const pk=document.createElement('div');pk.className='pk';pk.style.display='none';ly.appendChild(pk);
+  let tot=800;
+  ch.lines.forEach(line=>{setTimeout(()=>{const d=document.createElement('div');d.className='sline';d.style.color=line.c||'#aaa';d.textContent=line.t;sd.appendChild(d);},tot);tot+=line.d+85;});
+  if(ch.entity){
+    setTimeout(()=>showNpcDlg('daemon_taunt_intro',ch.elines,()=>nextChap(idx)),tot+200);
+  }else{
+    setTimeout(()=>{pk.textContent='► Appuyez sur une touche pour continuer ◄';pk.style.display='block';
+      const go=()=>{document.removeEventListener('keydown',go);document.removeEventListener('click',go);nextChap(idx);};
+      document.addEventListener('keydown',go);document.addEventListener('click',go);},tot+400);
+  }
+}
+function nextChap(idx){if(idx+1<CHAPS.length)playChap(idx+1);else{$('intro-layer').style.display='none';runPost();}}
+
+// NPC DIALOGUE (generalized)
+function showNpcDlg(npcId,lines,onDone){
+  const npc=NPCS[npcId];
+  const dlg=$('npc-dlg');
+  if(npc){
+    $('ndlg-spr').textContent=npc.spr;$('ndlg-spr').style.color=npc.color;
+    $('ndlg-name').textContent=npc.name;$('ndlg-name').style.color=npc.color;
+    $('ndlg-box').style.borderColor=npc.boxBorder||npc.color;
+    $('ndlg-txt').style.color=npc.color==='#88aaff'?'#ccd8ff':npc.color==='#55ff55'?'#ccffcc':npc.color==='#ff4444'?'#ffcccc':'#ddddff';
+    dlg.style.background=npc.bg||'rgba(0,0,0,0.92)';
+  }else{
+    $('ndlg-spr').textContent=SPR.ent_angry;$('ndlg-spr').style.color='#ff3333';
+    $('ndlg-name').textContent='DAEMON_∞ — ENTITÉ FIRMWARE — DEPUIS 1984';$('ndlg-name').style.color='#ff3333';
+    $('ndlg-box').style.borderColor='#660000';$('ndlg-txt').style.color='#ffcccc';
+    dlg.style.background='rgba(20,0,0,0.97)';
+  }
+  dlg.classList.add('show');
+  if(npcId!=='daemon_taunt_intro')npcBeep();else scaryBeep();
+  npcOnDone=onDone||null;
+  typeLine(lines,0);
+}
+function typeLine(lines,idx){
+  const txt=$('ndlg-txt');const cont=$('ndlg-cont');
+  txt.textContent='';cont.style.display='none';
+  let ci=0;const line=lines[idx];
+  const iv=setInterval(()=>{
+    if(ci<line.length){txt.textContent+=line[ci++];}
+    else{clearInterval(iv);cont.style.display='block';
+      const go=()=>{document.removeEventListener('keydown',go);document.removeEventListener('click',go);
+        if(idx+1<lines.length)typeLine(lines,idx+1);
+        else{$('npc-dlg').classList.remove('show');
+          if(EX.active)EX.paused=false;
+          npcOnDone&&npcOnDone();npcOnDone=null;}};
+      setTimeout(()=>{document.addEventListener('keydown',go);document.addEventListener('click',go);},250);}
+  },30);
+}
+
+// ═══ POST ═══
+function runPost(){
+  phase='post';const pl=$('post-layer');pl.style.display='block';
+  const cont=$('post-lines');cont.innerHTML='';
+  const lines=[
+    {t:'',d:0},{t:'Phoenix — AwardBIOS v6.66  |  Copyright © 1984–∞  Hell Systems Inc.',c:'#ccc',d:100},
+    {t:'Main Processor : Intel Pentium 666MHz (Stepping 6)',c:'#ccc',d:200},
+    {t:'',d:80},{t:'Memory Test :',c:'#ccc',d:100,mem:true},{t:'',d:50},
+    {t:'Detecting Primary Master   ... HDD: SEAGATE_ÂMESAINE_8GB ............... OK',c:'#55ff55',d:280},
+    {t:'Detecting Primary Slave    ... None',c:'#666',d:150},
+    {t:'Detecting Secondary Master ... CD-ROM: DAMNATION-52x ................... OK',c:'#55ff55',d:260},
+    {t:'Detecting Secondary Slave  ... DAEMON_BOOT.exe .......... ⚠  ANOMALIE CRITIQUE',c:'#ff4444',d:300},
+    {t:'',d:100},
+    {t:'USB 1.1 Controller .... Désactivé  [BLOQUÉ PAR ENTITÉ]',c:'#666',d:150},
+    {t:'AC97 Audio ............ Activé  [FRÉQUENCES DÉMONIAQUES DÉTECTÉES]',c:'#ffff55',d:200},
+    {t:'Integrated LAN ........ HELL_NET: 666.0.0.1',c:'#ffaa33',d:200},
+    {t:'',d:100},
+    {t:'NVRAM Integrity Check  ... ÉCHEC — [████████████░░░░] 78%  CORRUPTION',c:'#ff4444',d:250},
+    {t:'BIOS Signature Check   ... ÉCHEC — ENTITÉ RÉSIDENTE DÉTECTÉE',c:'#ff3333',d:200},
+    {t:'',d:100},
+    {t:'═══════════════════════════════════════════════════════════════',c:'#ff0000',d:80},
+    {t:'  ⚠  ERREUR CRITIQUE  —  DAEMON_∞ RÉSIDENTE DANS LE FIRMWARE  ⚠',c:'#ff2222',d:180},
+    {t:'  IRQ 0–15 POSSÉDÉS  |  BOOT DEVICE VERROUILLÉ  |  ÂME EN DANGER',c:'#ff3333',d:160},
+    {t:'═══════════════════════════════════════════════════════════════',c:'#ff0000',d:80},
+    {t:'',d:200},{t:'Press DEL to enter SETUP ...',c:'#ffff55',d:0,blink:true},
+  ];
+  let tot=300;
+  lines.forEach(line=>{
+    setTimeout(()=>{
+      if(line.mem){animMem(cont);return;}
+      const d=document.createElement('div');d.className='pb';d.style.color=line.c||'#ccc';
+      if(line.blink)d.innerHTML=line.t+'<span class="blink">_</span>';else d.textContent=line.t;
+      cont.appendChild(d);cont.scrollTop=cont.scrollHeight;
+      if(line.t&&(line.t.includes('DAEMON')||line.t.includes('ANOMALIE')))errBeep();
+      else if(line.t&&line.t.trim()&&!line.t.startsWith('═'))postBeep();
+    },tot);tot+=(line.d||0)+55;
+  });
+  setTimeout(()=>{const go=()=>{document.removeEventListener('keydown',go);document.removeEventListener('click',go);launchBios();};document.addEventListener('keydown',go);document.addEventListener('click',go);},tot+300);
+}
+function animMem(cont){const d=document.createElement('div');d.className='pb';d.style.color='#55ff55';cont.appendChild(d);let p=0;const iv=setInterval(()=>{p=Math.min(100,p+3);const f=Math.floor(p/10);d.textContent=`Memory Test : ${p*1280}K  [${'█'.repeat(f)}${'░'.repeat(10-f)}]  ${p}%`;if(p>=100)clearInterval(iv);},35);}
+
+// ═══ BIOS LAUNCH ═══
+function launchBios(){
+  $('post-layer').style.display='none';$('bios-layer').classList.add('show');
+  phase='bios';P.row=firstSel(0);render();
+  setStat('BIOS SETUP CHARGÉ — Explorez les menus. Parlez à Paul Moreau (Main → Date Système).','#ffaa33');
+  startSensors();
+  startHum();
+  startHeartbeat();
+  startCorruption();
+  setTimeout(()=>{setStat('☠ DAEMON_∞ ACTIVE — Elle commence à vous traquer. 5 étapes pour vous échapper!','#ff4444');glitch();scaryBeep();showEntOv();startEnt();startMsg();},6000);
+}
+
+const MULTIVERSE_ECHOS = [
+  "INSTANCE #001: ÉCHEC CRITIQUE",
+  "SYSTÈME PARALLÈLE DÉTECTÉ",
+  "ALERTE: FUITE DE MÉMOIRE ENTRE LES RÉALITÉS",
+  "VOTRE ÂME EST UN FRAGMENT D'UN TOUT PLUS GRAND",
+  "ILS NOUS REGARDENT DEPUIS LE BIOS",
+  "L'INFINI N'EST QU'UNE BOUCLE FOR"
+];
+
+function startCorruption(){
+  if(corrIv)clearInterval(corrIv);
+  corrIv=setInterval(()=>{
+    if(phase!=='bios'&&phase!=='explore')return;
+    hiddenCorruption += 0.5;
+    if(hiddenCorruption > 200 && Math.random() < 0.05){
+       document.querySelectorAll('.mi span:not(.val)').forEach(el => {
+         if(Math.random()<0.01) el.textContent = el.textContent.split('').map(c=>Math.random()<0.1?'█':c).join('');
+       });
+    }
+    if(hiddenCorruption > 150 && Math.random() < 0.03) {
+       setStat("📡 ÉCHO: " + MULTIVERSE_ECHOS[Math.floor(Math.random()*MULTIVERSE_ECHOS.length)], "#00ffaa");
+    }
+    const scr=$('screen');
+    if(hiddenCorruption > 50 && Math.random() < (hiddenCorruption-50)/200) glitch();
+    if(hiddenCorruption > 80) scr.classList.add('shake'); else scr.classList.remove('shake');
+    if(hiddenCorruption > 150) scr.classList.add('heavy-shake');
+    if(hiddenCorruption % 20 === 0) {
+      entSpeed = Math.max(800, entSpeed - 150);
+      startEnt();
+    }
+    if(hiddenCorruption > 100 && Math.random() < 0.1) render();
+  }, 1000);
+}
+
+// ═══ BIOS RENDER ═══
+function render(){
+  if(phase==='dead'||phase==='win')return;
+  rTabs();rMenu();rHelp();rRadar();rLives();rObjs();rInv();
+}
+function rLives(){$('lives').textContent='INTÉGRITÉ: '+['','',''].map((_,i)=>i<lives?'♥':'♡').join('');$('lives').style.color=lives===1?'#ff4444':lives===2?'#ffaa00':'inherit';}
+function getCurrentTabs(){
+  let tabs = [...TABS];
+  if(hiddenCorruption > 100) {
+    tabs.push({name:'VOID_ERROR', items:[{l:'ERREUR MULTIVERSELLE', v:'', t:'ro', h:'Une faille dans la réalité numérique.'}]});
+  }
+  return tabs;
+}
+function rTabs(){
+  const bar=$('tab-row');bar.innerHTML='';
+  const currentTabs = getCurrentTabs();
+  currentTabs.forEach((t,i)=>{
+    const d=document.createElement('div');d.className='tab';
+    if(i===P.tab)d.classList.add('active');
+    let tabName = t.name;
+    if(E.tab===i){
+      if(E.tab!==P.tab) {
+        d.classList.add('haunted');
+        tabName = gword(t.name);
+      } else {
+        if(Math.random() < 0.3) tabName = "☠☠☠☠";
+      }
+    }
+    d.textContent=tabName;
+    bar.appendChild(d);
+  });
+}
+function rMenu(){
+  const col=$('menu-col');col.innerHTML='';
+  const currentTabs = getCurrentTabs();
+  if(!currentTabs[P.tab]) P.tab = 0;
+  currentTabs[P.tab].items.forEach((it,i)=>{
+    const bk=`${P.tab}:${i}`,isBl=blocked[bk]&&Date.now()<blocked[bk],entH=(E.tab===P.tab&&E.row===i),sel=(P.row===i);
+    const d=document.createElement('div');d.className='mi';
+    let isMissionItem = false;
+    if(!G.paulMet && it.npc==='paul_main') isMissionItem=true;
+    if(G.paulMet && !G.cpuDone && it.zone==='cpu') isMissionItem=true;
+    if(G.cpuDone && !G.codeEntered && it.t==='code_slot') isMissionItem=true;
+    if(G.codeEntered && !bootSet && it.key==='boot1') isMissionItem=true;
+    if(G.paulMet && G.codeEntered && bootSet && it.action==='saveExit') isMissionItem=true;
+    if(it.t==='sep'){d.classList.add('sep');d.textContent=it.l;col.appendChild(d);return;}
+    if(it.t==='warn'){d.classList.add('warn');d.textContent=it.l;col.appendChild(d);return;}
+    if(sel)d.classList.add('sel');if(entH)d.classList.add('glow');if(isBl&&!entH)d.classList.add('blk');
+    if(isMissionItem && !sel) d.classList.add('mission-highlight');
+    if(isMissionItem) d.classList.add('mission-blink');
+    let labelText = it.l;
+    if(hiddenCorruption > 120 && Math.random() < (hiddenCorruption-120)/400) labelText = cwrd(it.l);
+    const lbl=document.createElement('span');lbl.textContent=isBl?cwrd(labelText):labelText;
+    const val=document.createElement('span');val.className='val';
+    if(isBl){val.textContent='▓▓▓▓▓▓▓▓▓▓';val.style.color='#250000';}
+    else if(it.t==='toggle'){val.textContent=it.opts[it.idx];if(it.key==='boot1')val.style.color=it.idx===1?(sel?'#000':'#55ff55'):(sel?'#000':'#ffff55');}
+    else if(it.t==='action'){d.classList.add('act');val.textContent=it.v||'';}
+    else if(it.t==='npc'){d.classList.add('trigv');val.textContent=G.paulMet?'[✓ FAIT]':'[Entrée]';if(G.paulMet){d.classList.add('done');}}
+    else if(it.t==='explore'){d.classList.add('trigv');const flag=it.zone==='cpu'?G.cpuDone:G.hddVisited;val.textContent=flag?'[✓ EXPLORÉ]':'[Entrée → Explorer]';if(flag)d.classList.add('done');}
+    else if(it.t==='code_slot'){d.classList.add('act');val.textContent=G.codeEntered?'[✓ M0REAU-1984-∞]':'[Entrée si code trouvé]';if(G.codeEntered){d.classList.add('done');val.style.color='#55ff55';}}
+    else val.textContent=it.v||'';
+    d.appendChild(lbl);d.appendChild(val);col.appendChild(d);
+  });
+}
+function rHelp(){const it=TABS[P.tab].items[P.row];if(it&&it.h)$('info-help').textContent=it.h;}
+function rRadar(){
+  const rb=$('rbox'),rt=$('rtxt'),crt=$('crt');
+  if(E.tab!==P.tab){
+    rb.className='rbox rsafe';
+    rt.innerHTML=`Zone: <b style="color:#ffff55">${TABS[E.tab].name}</b>\nLigne ${E.row+1}`;
+    crt.style.background = '';
+  }
+  else{const dist=Math.abs(E.row-P.row);
+    if(dist===0){
+      rb.className='rbox rhere';
+      rt.innerHTML='<b style="color:#ff0000">⚠ MÊME LIGNE!</b>\nVOUS ÊTES INTERCEPTÉ';
+      crt.style.background = 'radial-gradient(ellipse at 50% 50%, rgba(100,0,0,0.3) 0%, rgba(0,0,0,0.9) 100%)';
+    }
+    else if(dist<=2){
+      rb.className='rbox rclose';
+      rt.innerHTML=`MÊME ONGLET\nDist: <b style="color:#ff4444">${dist} ligne(s)</b>\n⚠ FUYEZ!`;
+      crt.style.background = 'radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(80,0,0,0.5) 100%)';
+    }
+    else{
+      rb.className='rbox rnear';
+      rt.innerHTML=`MÊME ONGLET\n${dist} lignes\nAttention...`;
+      crt.style.background = '';
+    }
+  }
+}
+function rObjs(){
+  function upd(id,done,txt){const el=$(id);el.textContent=(done?'☑':'☐')+' '+txt;el.style.color=done?'#55ff55':id==='obj1'?'#aaa':'#555';}
+  upd('obj1',G.paulMet,'Parler à Paul Moreau (Main→Date)');
+  upd('obj2',G.cpuDone,'Explorer CPU — PROC_42 (Advanced→CPU)');
+  upd('obj3',G.codeEntered,'Entrer Code de Démarrage (Boot)');
+  upd('obj4',bootSet,'Boot → HDD_ÂMESAINE (Boot→1stDev)');
+  upd('obj5',false,'EXIT → Sauvegarder et Quitter');
+  $('obj2').style.color=G.paulMet&&!G.cpuDone?'#fff':G.cpuDone?'#55ff55':'#555';
+  $('obj3').style.color=G.cpuDone&&!G.codeEntered?'#fff':G.codeEntered?'#55ff55':'#555';
+  $('obj4').style.color=G.codeEntered&&!bootSet?'#fff':bootSet?'#55ff55':'#555';
+  $('obj5').style.color=(G.paulMet&&G.codeEntered&&bootSet)?'#fff':'#444';
+}
+function rInv(){
+  const items=[
+    {id:'inv1',key:'UNLOCK_CODE',label:'UNLOCK_CODE     ✓'},
+    {id:'inv2',key:'NOTE_MOREAU',label:'NOTE_MOREAU     ✓'},
+    {id:'inv3',key:'PROC42_PROMISE',label:'PROC42_PROMISE  ✓'},
+  ];
+  items.forEach(({id,key,label})=>{const el=$(id);const got=hasInv(key);el.className='inv-item '+(got?'got':'miss');el.textContent=got?'▸ '+label:'[ '+label.split('✓')[0].trim().padEnd(22)+']';});
+}
+
+// ═══ BIOS KEYBOARD ═══
+function isSel(t,r){const it=TABS[t].items[r];return it&&it.t!=='sep'&&it.t!=='warn'&&it.t!=='ro';}
+function firstSel(t){for(let i=0;i<TABS[t].items.length;i++)if(isSel(t,i))return i;return 0;}
+function nextSel(t,f){let r=f+1;while(r<TABS[t].items.length){if(isSel(t,r))return r;r++;}return f;}
+function prevSel(t,f){let r=f-1;while(r>=0){if(isSel(t,r))return r;r--;}return f;}
+
+document.addEventListener('keydown',ev=>{
+  if($('npc-dlg').classList.contains('show'))return;
+  if(phase==='intro'||phase==='dead'||phase==='win'||phase==='booting')return;
+  if(phase==='post'){return;}
+  if(phase==='modal'){hdlModal(ev);return;}
+  if(phase==='explore'){hdlExplore(ev);return;}
+  if(phase!=='bios')return;
+
+  let key = ev.key;
+  if(entReversed){
+    if(key==='ArrowUp') key='ArrowDown';
+    else if(key==='ArrowDown') key='ArrowUp';
+    else if(key==='ArrowLeft') key='ArrowRight';
+    else if(key==='ArrowRight') key='ArrowLeft';
+  }
+
+  switch(key){
+    case 'ArrowUp':ev.preventDefault();{const r=prevSel(P.tab,P.row);if(r!==P.row){P.row=r;tabRows[P.tab]=r;render();}}break;
+    case 'ArrowDown':ev.preventDefault();{const r=nextSel(P.tab,P.row);if(r!==P.row){P.row=r;tabRows[P.tab]=r;render();}}break;
+    case 'ArrowLeft':ev.preventDefault();{const ct=getCurrentTabs();if(P.tab>0){P.tab--;P.row=tabRows[P.tab]||firstSel(P.tab);render();}else if(P.tab===0){P.tab=ct.length-1;P.row=tabRows[P.tab]||firstSel(P.tab);render();}}break;
+    case 'ArrowRight':ev.preventDefault();{const ct=getCurrentTabs();if(P.tab<ct.length-1){P.tab++;P.row=tabRows[P.tab]||firstSel(P.tab);render();}else if(P.tab===ct.length-1){P.tab=0;P.row=tabRows[P.tab]||firstSel(P.tab);render();}}break;
+    case 'Enter':ev.preventDefault();actItem();break;
+    case '+':case '-':case 'PageUp':case 'PageDown':ev.preventDefault();togItem();break;
+    case 'Escape':ev.preventDefault();setStat('⚠ TOUCHE ÉCHAP DÉSACTIVÉE — L\'entité a coupé ce canal','#ff4444');glitch();break;
+  }
+});
+function hdlModal(ev){
+  if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();mSel=mSel?0:1;updMBtns();}
+  else if(ev.key==='Enter'){ev.preventDefault();mConfirm(mSel===0);}
+  else if(ev.key==='Escape'){ev.preventDefault();mConfirm(false);}
+}
+
+// ═══ BIOS ACTIONS ═══
+function actItem(){
+  const it=TABS[P.tab].items[P.row];if(!it)return;
+  const bk=`${P.tab}:${P.row}`;
+  if(blocked[bk]&&Date.now()<blocked[bk]){setStat('⚠ OPTION CORROMPUE — Attendez que l\'entité se déplace','#ff6600');glitch();return;}
+  switch(it.t){
+    case 'toggle':togItem();break;
+    case 'action':doAct(it.action);break;
+    case 'npc':doNpcTrigger(it);break;
+    case 'explore':doExploreTrigger(it);break;
+    case 'code_slot':doEnterCode();break;
+    case 'ro':setStat('Valeur en lecture seule — contrôlée par l\'entité','#777');break;
+  }
+}
+function togItem(){
+  const it=TABS[P.tab].items[P.row];if(!it||it.t!=='toggle')return;
+  it.idx=(it.idx+1)%it.opts.length;it.v=it.opts[it.idx];
+  if(it.key==='boot1'){
+    bootSet=(it.idx===1);
+    if(bootSet){setStat('✓ 1st Boot Device → HDD: SEAGATE_ÂMESAINE  |  Allez sur EXIT → Sauvegarder!','#55ff55');setEntSpd(1700);entSpch('NON!!! JE TE MAUDIRAI POUR ÇA!!!');}
+    else{setStat('Boot Device remis sur DAEMON_BOOT.exe','#ffaa33');setEntSpd(3000);}
+  }render();
+}
+function doNpcTrigger(it){
+  if(it.once && it.npc==='paul_main' && G.paulMet){setStat('Vous avez déjà parlé à Paul Moreau','#888');return;}
+  if(it.npc==='paul_main'){G.paulMet=true;showNpcDlg('paul_main',NPCS.paul_main.lines,()=>{setStat('Paul Moreau vous a confié sa mission. Allez dans Advanced → CPU Cache.','#88aaff');render();});}
+  else if(it.npc==='multiverse_msg'){showNpcDlg('multiverse_msg',NPCS.multiverse_msg.lines,()=>{setStat('Signal perdu.','#00ffaa');render();});}
+}
+function doExploreTrigger(it){
+  if(it.zone==='cpu'&&!G.paulMet){setStat('⚠ Parlez d\'abord à Paul Moreau (Main → Date Système)','#ff6600');return;}
+  openExplore(it.zone);
+}
+function doEnterCode(){
+  if(!hasInv('UNLOCK_CODE')){setStat('⚠ Vous n\'avez pas encore le code — explorez le CPU (Advanced → CPU Cache)','#ff6600');return;}
+  if(G.codeEntered){setStat('Code déjà entré: M0REAU-1984-∞','#55ff55');return;}
+  openModal('Entrer le Code de Démarrage','Utiliser UNLOCK_CODE de votre inventaire?\n\nCode: M0REAU-1984-∞\n\n(Trouvé grâce à PROC_42 dans le Cache L2)','enterCode');
+}
+function doAct(a){
+  switch(a){
+    case 'bootNow':
+      if(!G.codeEntered){setStat('⚠ Entrez d\'abord le Code de Démarrage (Boot → Code de Démarrage)','#ff4444');glitch();errBeep();break;}
+      if(!bootSet){setStat('⚠ 1st Boot Device encore sur DAEMON_BOOT.exe — changez-le d\'abord!','#ff4444');glitch();errBeep();break;}
+      openModal('Forcer le démarrage','Démarrer immédiatement on\nHDD: SEAGATE_ÂMESAINE?','bootNow');break;
+    case 'saveExit':
+      if(!G.paulMet){setStat('⚠ Étape 1 manquante: Parlez à Paul Moreau (Main → Date Système)','#ff4444');glitch();break;}
+      if(!G.codeEntered){setStat('⚠ Étape 3 manquante: Code de Démarrage non entré (Boot → Code de Démarrage)','#ff4444');glitch();break;}
+      if(!bootSet){setStat('⚠ Étape 4 manquante: Boot Device encore sur DAEMON_BOOT.exe (Boot → 1st Device)','#ff4444');glitch();break;}
+      openModal('Sauvegarder et Quitter','Sauvegarder la configuration BIOS\net redémarrer le système?\n\n✓ Paul Moreau: contacté\n✓ Code de Démarrage: M0REAU-1984-∞\n✓ Boot Device: HDD_ÂMESAINE','saveExit');break;
+    case 'discardExit':
+      openModal('Annuler et Quitter','Quitter SANS sauvegarder?\n\nBoot Device restera sur DAEMON_BOOT.exe.\n\n⚠ CECI EST UN PIÈGE','discardExit');break;
+    case 'loadDef':
+      openModal('Défauts optimisés','Charger les paramètres démoniaques?\n⚠ RÉINITIALISE Boot Device ET Code!','loadDef');break;
+  }
+}
+function openModal(title,msg,ctx){phase='modal';mCtx=ctx;mSel=0;$('mtit').textContent=title;$('mmsg').textContent=msg;updMBtns();$('modal').classList.add('show');}
+function updMBtns(){$('myes').className='mbtn'+(mSel===0?' sel':'');$('mno').className='mbtn'+(mSel===1?' sel':'');}
+function mConfirm(yes){
+  $('modal').classList.remove('show');const ctx=mCtx;mCtx=null;
+  phase=EX.active?'explore':'bios';
+  if(!yes){setStat('Annulé.','#888');render();return;}
+  switch(ctx){
+    case 'saveExit':case 'bootNow':startBoot();break;
+    case 'discardExit':setStat('Redémarrage sur DAEMON_BOOT.exe...','#ff4444');setTimeout(()=>trigDead('POSSESSION','Vous avez quitté sans sauvegarder.\nDAEMON_∞ redémarre sur son propre bootloader.\nVotre âme est maintenant son carburant.'),1400);break;
+    case 'loadDef':
+      const bi=TABS[2].items[2];bi.idx=0;bi.v=bi.opts[0];bootSet=false;
+      G.codeEntered=false;setEntSpd(3000);
+      setStat('Défauts démoniaques chargés — Code ET Boot Device réinitialisés!','#ff6600');glitch();render();break;
+    case 'enterCode':
+      G.codeEntered=true;setStat('✓ Code M0REAU-1984-∞ entré avec succès! Allez dans Boot → 1st Boot Device.','#55ff55');render();break;
+  }
+}
+
+// ═══ EXPLORE SYSTEM ═══
+function openExplore(zoneId){
+  const zone=ZONES[zoneId];if(!zone)return;
+  phase='explore';EX.active=true;EX.zone=zoneId;EX.cursor=0;EX.paused=false;
+  EX.roomId=(zoneId==='cpu'&&G.cpuDone)?'cpu_done':'entry';
+  const lay=$('explore-layer');lay.className='explore-layer show '+zone.theme+'-bg';
+  const head=$('ex-head');head.className='ex-head '+zone.theme+'-col';
+  $('ex-zone-title').textContent=zone.title;$('ex-zone-title').className='ex-zone-title '+zone.theme+'-col';
+  $('ex-left').className='ex-left '+zone.theme+'-col';
+  $('ex-right').className='ex-right';
+  lay.classList.add('show');
+  EX.timerMax=zone.timerMax-(bootSet?8:0);EX.timer=EX.timerMax;
+  renderExplore();startExTimer();
+  setStat('Exploration active — Trouvez les personnages et parlez-leur.','#ffaa33');
+}
+
+function closeExplore(){
+  stopExTimer();EX.active=false;EX.paused=false;
+  $('explore-layer').classList.remove('show');
+  $('explore-layer').className='explore-layer';
+  phase='bios';render();
+}
+
+function renderExplore(){
+  const zone=ZONES[EX.zone];const room=zone.rooms[EX.roomId];if(!room)return;
+  $('ex-room-tit').textContent=room.title;$('ex-room-tit').className='ex-room-tit '+zone.theme+'-col';
+  const desc=$('ex-desc');desc.innerHTML='';
+  if(hddGame.active){
+    desc.innerHTML = `<div class='ex-dline'>RÉALIGNEMENT MAGNÉTIQUE...</div>
+    <div class='ex-dline' style='font-size:20px;margin:20px 0;letter-spacing:10px;'>
+      ${hddGame.sequence.map((k,i)=> i<hddGame.pos ? `<span style="color:#55ff55">${k}</span>` : (i===hddGame.pos ? `<span style="color:#fff;text-decoration:underline">${k}</span>` : `<span style="color:#444">${k}</span>`)).join('')}
+    </div>
+    <div class='ex-dline'>REPRODUISEZ LA SÉQUENCE RAPIDEMENT !</div>`;
+    $('ex-opts').innerHTML='';
+  } else if(hexGame.active){
+    desc.innerHTML = `<div class='ex-dline'>DÉCRYPTAGE EN COURS...</div>
+    <div class='ex-dline' style='font-size:24px;margin:20px 0;color:#55ff55'>CIBLE : 0x${hexGame.target}</div>
+    <div class='ex-dline'>SÉLECTIONNEZ LA CHAÎNE CORRESPONDANTE :</div>`;
+    const opts=$('ex-opts');opts.innerHTML='';
+    hexGame.options.forEach((opt,i)=>{
+      const d=document.createElement('div');d.className='ex-opt'+(hexGame.cursor===i?' sel':'');
+      d.innerHTML = `<span class='ex-arr'>►</span> <span>0x${opt}</span>`;
+      opts.appendChild(d);
+    });
+  } else {
+    room.desc.forEach(line=>{const d=document.createElement('div');d.className='ex-dline';d.style.color=line.startsWith('[')&&line.includes('DÉTECTÉE')?'#ff8844':line.startsWith('  0x')||line.startsWith('  ERREUR')||line.startsWith('  MOV')||line.startsWith('  EI')||line.startsWith('  EA')||line.startsWith('  ES')||line.startsWith('  EC')||line.startsWith('  DO')||line.startsWith('  PH')||line.startsWith('  SE')||line.startsWith('  FE')||line.startsWith('  WI')||line.startsWith('  FRA')?'#888':'#bbb';d.textContent=line||'\u00a0';desc.appendChild(d);});
+    const opts=$('ex-opts');opts.innerHTML='';
+    room.opts.forEach((opt,i)=>{
+      const d=document.createElement('div');d.className='ex-opt'+(EX.cursor===i?' sel':'');
+      const arr=document.createElement('span');arr.className='ex-arr';arr.textContent='►';
+      const lbl=document.createElement('span');lbl.textContent=opt.l;
+      d.appendChild(arr);d.appendChild(lbl);opts.appendChild(d);
+    });
+  }
+  const invList=$('ex-inv-list');invList.innerHTML='';
+  const items=[['UNLOCK_CODE','Code CPU'],['NOTE_MOREAU','Note Moreau'],['PROC42_PROMISE','Promesse']];
+  items.forEach(([k,lbl])=>{const d=document.createElement('div');d.style.fontSize='11px';d.style.color=hasInv(k)?'#55ff55':'#333';d.textContent=hasInv(k)?'▸ '+lbl:'○ '+lbl;invList.appendChild(d);});
+  $('ex-ent-txt').textContent=E.tab===P.tab?`MÊME ONGLET — dist ${Math.abs(E.row-P.row)}ln`:`Zone ${TABS[E.tab].name} — loin`;
+  $('ex-foot-left').textContent='Zone: '+zone.title;
+  const pct=(EX.timer/EX.timerMax)*100;
+  $('ex-tfill').style.width=pct+'%';
+  $('ex-tfill').style.background=pct>50?'#55ff55':pct>25?'#ffff55':'#ff4444';
+  $('ex-timer-label').textContent=`⏱ DANGER: ${EX.timer}s`;
+}
+
+function hdlExplore(ev){
+  if(EX.paused)return;
+  const zone=ZONES[EX.zone];const room=zone.rooms[EX.roomId];if(!room)return;
+  if(hddGame.active){
+    const key = ev.key.toUpperCase();
+    if(['Z','Q','S','D','W','A'].includes(key)){
+      let normalizedKey = key;
+      if(key==='W') normalizedKey='Z';
+      if(key==='A') normalizedKey='Q';
+      if(normalizedKey === hddGame.sequence[hddGame.pos]){
+        hddGame.pos++; beep(440+hddGame.pos*100, 0.1, 0.1);
+        if(hddGame.pos >= hddGame.sequence.length){
+          itemBeep(); hddGame.active=false; EX.roomId='corrupt'; EX.cursor=0; renderExplore();
+        } else { renderExplore(); }
+      } else {
+        errBeep(); hddGame.pos=0; glitch(); renderExplore();
+      }
+    }
+    return;
+  }
+  if(hexGame.active){
+    switch(ev.key){
+      case 'ArrowUp':ev.preventDefault();hexGame.cursor=Math.max(0,hexGame.cursor-1);renderExplore();break;
+      case 'ArrowDown':ev.preventDefault();hexGame.cursor=Math.min(hexGame.options.length-1,hexGame.cursor+1);renderExplore();break;
+      case 'Enter':ev.preventDefault();
+        if(hexGame.options[hexGame.cursor]===hexGame.target){
+          itemBeep();hexGame.active=false;EX.roomId='cpu_done';EX.cursor=0;
+          G.cpuDone=true;addInv('UNLOCK_CODE');addInv('PROC42_PROMISE');
+          renderExplore();
+        } else {
+          errBeep();glitch();EX.timer=Math.max(1,EX.timer-5);startHexGame();
+        }
+        break;
+    }
+    return;
+  }
+  switch(ev.key){
+    case 'ArrowUp':ev.preventDefault();EX.cursor=Math.max(0,EX.cursor-1);renderExplore();break;
+    case 'ArrowDown':ev.preventDefault();EX.cursor=Math.min(room.opts.length-1,EX.cursor+1);renderExplore();break;
+    case 'Enter':ev.preventDefault();selectExOpt(room.opts[EX.cursor]);break;
+    case '0':ev.preventDefault();
+      const exitOpt=room.opts.find(o=>o.exit);if(exitOpt)selectExOpt(exitOpt);break;
+  }
+  if(ev.key>='1'&&ev.key<='9'){const idx=parseInt(ev.key)-1;if(idx<room.opts.length){EX.cursor=idx;selectExOpt(room.opts[idx]);}}
+}
+
+function selectExOpt(opt){
+  if(!opt)return;
+  if(opt.exit){closeExplore();return;}
+  if(opt.action==='startHexGame'){startHexGame();return;}
+  if(opt.action==='startHddGame'){startHddGame();return;}
+  if(opt.npc){
+    const alreadyDone=(opt.npc==='proc42'&&G.cpuDone)||(opt.npc==='paul_hdd'&&G.paulHdd)||(opt.npc==='wraith'&&G.wraith);
+    EX.paused=true;
+    const npcData=NPCS[opt.npc];
+    let lines=npcData.lines;
+    if(alreadyDone)lines=[`(${npcData.name.split('—')[0].trim()} n'a plus rien à ajouter.)`];
+    const done=opt.onDone;
+    showNpcDlg(opt.npc,lines,()=>{
+      if(opt.npc==='proc42'&&!G.cpuDone){G.cpuDone=true;addInv('UNLOCK_CODE');addInv('PROC42_PROMISE');}
+      if(opt.npc==='paul_hdd'&&!G.paulHdd){G.paulHdd=true;addInv('NOTE_MOREAU');if(!G.paulMet)G.paulMet=true;}
+      if(opt.npc==='wraith')G.wraith=true;
+      if(done&&ZONES[EX.zone].rooms[done]){EX.roomId=done;EX.cursor=0;}
+      renderExplore();render();
+    });
+    return;
+  }
+  if(opt.to&&ZONES[EX.zone].rooms[opt.to]){EX.roomId=opt.to;EX.cursor=0;renderExplore();}
+}
+
+function startHexGame(){
+  hexGame.active=true;
+  hexGame.target=Math.floor(Math.random()*256).toString(16).toUpperCase().padStart(2,'0');
+  hexGame.options=[hexGame.target];
+  while(hexGame.options.length<4){
+    let o=Math.floor(Math.random()*256).toString(16).toUpperCase().padStart(2,'0');
+    if(!hexGame.options.includes(o))hexGame.options.push(o);
+  }
+  hexGame.options.sort(()=>Math.random()-0.5);
+  hexGame.cursor=0;
+  renderExplore();
+}
+
+function startHddGame(){
+  hddGame.active=true;
+  hddGame.pos=0;
+  hddGame.sequence=[];
+  const keys=['Z','Q','S','D'];
+  for(let i=0;i<6;i++) hddGame.sequence.push(keys[Math.floor(Math.random()*4)]);
+  renderExplore();
+}
+
+function startExTimer(){
+  stopExTimer();
+  EX.timerIv=setInterval(()=>{
+    if(EX.paused)return;
+    EX.timer--;renderExplore();
+    if(EX.timer<=0){stopExTimer();entCatchInExplore();}
+    else if(EX.timer<=10){$('ex-timer-label').style.color='#ff4444';glitch();}
+    else if(EX.timer<=5){errBeep();}
+  },1000);
+}
+function stopExTimer(){if(EX.timerIv){clearInterval(EX.timerIv);EX.timerIv=null;}}
+function entCatchInExplore(){
+  lives--;rLives();glitch();redfl();catchBeep();
+  if(lives<=0){closeExplore();setTimeout(()=>trigDead('CORRUPTION TOTALE','DAEMON_∞ vous a retrouvé dans l\'exploration.\nVotre âme est désormais gravée dans la NVRAM.\nVous alimentez l\'entité... pour toujours.'),800);return;}
+  setStat(`☠ ENTITÉ A ENVAHI L'EXPLORATION! Intégrité: ${lives}/3 — Expulsé!`,'#ff0000');
+  closeExplore();redfl();
+}
+
+// ═══ ENTITY AI ═══
+function showEntOv(){$('ent-ov').classList.add('show');$('ent-spr').textContent=SPR.ent_normal;posEnt();}
+function posEnt(){
+  const ov=$('ent-ov');const tx=[28,170,312,454,596];
+  ov.style.left=(tx[E.tab]||28)+'px';
+  ov.style.top=Math.max(52,Math.min(474,52+26+E.row*19))+'px';
+}
+function setEntSpd(ms){entSpeed=ms;if(entIv){clearInterval(entIv);startEnt();}}
+function startEnt(){if(entIv)clearInterval(entIv);entIv=setInterval(moveEnt,entSpeed);}
+function stopEnt(){if(entIv){clearInterval(entIv);entIv=null;}if(msgIv){clearInterval(msgIv);msgIv=null;}}
+
+const EVIL=['JE SENS TES DOIGTS SUR LE CLAVIER','TA MÉMOIRE M\'APPARTIENT','CHAQUE CYCLE CPU EST TON ÂME','J\'AI ATTENDU 14 ANS — J\'ATTENDRAI ENCORE','LE SECTEUR D\'AMORÇAGE EST MA DEMEURE','DELETE... DELETE... TOUT EFFACER...','TU N\'ES QU\'UN PROCESSUS. JE SUIS LE SYSTÈME.','FORMAT C: — TES SOUVENIRS','L\'HORLOGE TEMPS-RÉEL BAT POUR MOI'];
+const CLOSE=['☠ JE TE VOIS DANS CETTE LIGNE','☠ ENCORE UN PEU... ENCORE...','☠ TU SENS L\'ÉLECTRICITÉ STATIQUE?','☠ RESTE. NE MODIFIE RIEN.','☠ TES DONNÉES... SI VULNÉRABLES...'];
+
+let entReversed = false;
+function moveEnt(){
+  if(phase!=='bios'&&phase!=='modal'&&phase!=='explore')return;
+  if(E.tab===P.tab && Math.abs(E.row-P.row)<=3 && Math.random()<0.2){
+    entReversed = true;
+    setStat('⚠ ERREUR D\'ADRESSAGE — COMMANDES INVERSÉES','#ff0000');
+    setTimeout(()=>entReversed=false, 5000);
+  }
+  let tT=P.tab,tR=P.row;
+  if(G.codeEntered&&Math.random()<.35){tT=2;tR=5;}
+  if(bootSet&&Math.random()<.45){tT=2;tR=2;}
+  if(P.tab===4&&P.row===2&&bootSet&&G.codeEntered)tT=4;
+  if(E.tab!==tT)E.tab+=E.tab<tT?1:-1;else if(E.row!==tR)E.row+=E.row<tR?1:-1;
+  E.row=Math.max(0,Math.min(TABS[E.tab].items.length-1,E.row));
+  if(E.tab===2&&E.row===2&&bootSet){
+    TABS[2].items[2].idx=0;TABS[2].items[2].v=TABS[2].items[2].opts[0];bootSet=false;setEntSpd(3000);
+    glitch();redfl();errBeep();setStat('☠ L\'ENTITÉ A RÉINITIALISÉ LE BOOT DEVICE! Recommencez étape 4!','#ff0000');
+    blkItm(2,2,5500);entSpch('JE T\'AI EU. ESSAIE ENCORE.');render();}
+  if(E.tab===P.tab && Math.abs(E.row-P.row)<=2 && Math.random()<0.15){
+    setStat('☠ DÉBORDEMENT DE MÉMOIRE — INTERFACE INSTABLE','#ff0000');
+    glitch();
+    document.querySelectorAll('.mi').forEach(el => {
+      if(Math.random()<0.3) el.style.transform = `translateX(${Math.random()*10-5}px)`;
+    });
+    setTimeout(()=>document.querySelectorAll('.mi').forEach(el=>el.style.transform=''), 3000);
+  }
+  if(E.tab===2&&E.row===5&&G.codeEntered&&Math.random()<0.5){
+    G.codeEntered=false;glitch();redfl();errBeep();
+    setStat('☠ L\'ENTITÉ A CORROMPU LE CODE DE DÉMARRAGE! Re-entrez-le.','#ff0000');
+    blkItm(2,5,6000);entSpch('TON CODE... M\'APPARTIENT MAINTENANT.');render();}
+  if(E.tab===4&&E.row===2){blkItm(4,2,4500);setStat('☠ L\'ENTITÉ BLOQUE "Sauvegarder" — déplacez-vous!','#ff0000');glitch();}
+  const onST=E.tab===P.tab,dist=onST?Math.abs(E.row-P.row):99;
+  $('ent-spr').textContent=dist<=2?SPR.ent_angry:SPR.ent_normal;posEnt();
+  if(E.tab===P.tab&&E.row===P.row&&phase==='bios'){entCatch();return;}
+  if(dist<=2&&onST){const m=CLOSE[Math.floor(Math.random()*CLOSE.length)];setStat(m,'#ff0000');entSpch(m.replace('☠ ',''));}
+  else if(Math.random()<.22)setStat('☠ '+EVIL[Math.floor(Math.random()*EVIL.length)],'#cc2222');
+  render();
+}
+function entCatch(){
+  lives--;rLives();glitch();redfl();catchBeep();$('ent-spr').textContent=SPR.ent_attack;entSpch('TROUVÉ. TU M\'APPARTIENS.');
+  blkItm(P.tab,P.row,7000);
+  if(lives<=0){setTimeout(()=>trigDead('CORRUPTION TOTALE','DAEMON_∞ a absorbé votre âme.\nVotre conscience est désormais gravée dans la NVRAM.\nVous alimentez l\'entité... pour toujours.'),800);return;}
+  setStat(`☠ INTERCEPTÉ! Intégrité: ${lives}/3 — Option corrompue 7s`,'#ff0000');
+  const st=[0,1,3];const nt=st[Math.floor(Math.random()*st.length)];P.tab=nt;P.row=firstSel(nt);tabRows[P.tab]=P.row;
+  E.row=Math.max(0,E.row-5);setTimeout(()=>{$('ent-spr').textContent=SPR.ent_normal;},800);render();
+}
+function entSpch(m){const s=$('ent-spch');s.textContent=m;s.style.display='block';setTimeout(()=>s.style.display='none',4000);}
+function blkItm(t,r,dur){const k=`${t}:${r}`;blocked[k]=Date.now()+dur;setTimeout(()=>{delete blocked[k];render();},dur);}
+function startMsg(){if(msgIv)clearInterval(msgIv);msgIv=setInterval(()=>{if(phase==='bios'&&Math.random()<.28)setStat('☠ '+EVIL[Math.floor(Math.random()*EVIL.length)],'#bb1111');},4500);}
+function startSensors(){if(senIv)clearInterval(senIv);senIv=setInterval(()=>{$('t-cpu').textContent=(62+Math.floor(Math.random()*22))+'°C';$('t-vc').textContent=(6+Math.random()).toFixed(2)+'V';const cp=76+Math.floor(Math.random()*14);$('t-nvram').textContent='█'.repeat(Math.floor(cp/10))+'░'.repeat(10-Math.floor(cp/10))+' '+cp+'%';},1800);}
+
+// ═══ WIN / LOSE ═══
+function startBoot(){
+  phase='booting';stopEnt();if(senIv)clearInterval(senIv);if(corrIv)clearInterval(corrIv);$('ent-ov').classList.remove('show');
+  const bp=$('boot-prog');bp.classList.add('show');const fill=$('bpfill'),sub=$('bpsub');fill.style.width='0%';
+  const steps=[{p:7,s:'Lecture Master Boot Record...',d:400},{p:18,s:'Vérification secteur d\'amorçage...',d:440},{p:30,s:'Chargement HDD: SEAGATE_ÂMESAINE...',d:500},{p:44,s:'Exorcisme des IRQ possédés 0–15...',d:580},{p:56,s:'Purification de la NVRAM...',d:540},{p:68,s:'Nettoyage cache corrompu...',d:490},{p:80,s:'Libération de l\'âme de Paul Moreau...',d:600},{p:90,s:'Initialisation du système sain...',d:400},{p:100,s:'✓ SYSTÈME LIBÉRÉ',d:1000}];
+  let tot=0;steps.forEach(s=>{tot+=s.d;setTimeout(()=>{fill.style.width=s.p+'%';sub.textContent=s.s;if(s.p===100){winBeep();setTimeout(trigWin,1200);}},tot);});
+}
+function trigWin(){
+  phase='win';$('boot-prog').classList.remove('show');
+  $('end-tit').textContent='ÉCHAPPÉ';$('end-tit').className='end-tit ewin';
+  const proc42Note=hasInv('PROC42_PROMISE')?'\nPROC_42 a été copié sur le HDD. Il peut vivre à nouveau.':'';
+  const paulNote=hasInv('NOTE_MOREAU')?'\nL\'âme de Paul Moreau est en paix.':'';
+  $('end-sub').innerHTML=`Vous avez accompli les 5 étapes.<br>
+Le système démarre sur <span style="color:#55ff55">HDD: SEAGATE_ÂMESAINE</span>.<br>
+DAEMON_∞ est piégée dans un BIOS vide — seule, sans hôte, pour l'éternité.<br><br>
+<span style="color:#88aaff">${proc42Note}${paulNote}</span><br>
+<span style="color:#555;font-size:11px;">...N'oubliez pas de débrancher le câble.</span>`;
+  $('end-layer').classList.add('show');
+}
+function trigDead(title,msg){
+  phase='dead';stopEnt();stopExTimer();if(senIv)clearInterval(senIv);if(corrIv)clearInterval(corrIv);
+  $('ent-ov').classList.remove('show');$('explore-layer').classList.remove('show');
+  $('end-tit').textContent=title;$('end-tit').className='end-tit edead';$('end-sub').textContent=msg;$('end-layer').classList.add('show');errBeep();
+}
+function restartAll(){
+  $('end-layer').classList.remove('show');$('boot-prog').classList.remove('show');$('modal').classList.remove('show');
+  $('npc-dlg').classList.remove('show');$('bios-layer').classList.remove('show');
+  $('post-layer').style.display='none';$('ent-ov').classList.remove('show');
+  $('explore-layer').classList.remove('show');$('explore-layer').className='explore-layer';
+  stopEnt();stopExTimer();if(senIv)clearInterval(senIv);if(corrIv)clearInterval(corrIv);
+  P={tab:0,row:0};E={tab:4,row:6};lives=3;bootSet=false;blocked={};tabRows=[0,0,0,0,0,0];entSpeed=3000;mSel=0;mCtx=null;
+  hiddenCorruption=0;
+  G={paulMet:false,cpuDone:false,hddVisited:false,codeEntered:false,proc42Promise:false,wraith:false,paulHdd:false};
+  INV=[];EX={active:false,zone:null,roomId:null,cursor:0,timer:0,timerMax:30,timerIv:null,paused:false};
+  TABS[2].items[2].idx=0;TABS[2].items[2].v=TABS[2].items[2].opts[0];
+  $('intro-layer').style.display='flex';phase='intro';playChap(0);
+}
+window.onload=showIntro;
+</script></body></html>
